@@ -272,7 +272,9 @@ def descent_step(cur, N):
     h = [a-b for a, b in zip(point, cur.z)]
     assert quad(cur.H, h) < Q(1, 64)
     new = Metric(cur.rows, point)
-    assert new.score() < cur.score()
+    # Proposition 15 gives Psi_next - Psi <= -TAU^2/64, i.e., Q_next/Q <= exp(-TAU^2/4).
+    # Checking Q_next/Q <= 1 - TAU^2/4 < exp(-TAU^2/4) strictly enforces it in exact rationals.
+    assert 4*new.score() <= (4 - TAU**2)*cur.score()
     return new
 
 
@@ -324,8 +326,9 @@ def update(M, b, delta, stats, shortcut=True, newton=True):
             assert cur.score() <= upper and min(cur.slacks) >= least
             cur = descent_step(cur, N)
             stats['descent'] += 1
-    # The new certified point is above the old value by the barrier progress bound.
-    assert 64*cur.score() >= 65*before
+    # Eq. (16) gives Q_+/Q >= exp(1/64); since 64/63 > exp(1/64) > 1 + 1/64 + 1/8192,
+    # the exact rational check below strictly enforces the barrier progress bound.
+    assert 63*cur.score() >= 64*before
     return cur
 
 
@@ -466,6 +469,7 @@ def constants():
               LAM*(-Q(38, 1000)+Q(1, 24)+Q(1, 64))-penalty,
               Q(1, 290)-LAM*Q(38, 1000)-penalty)
     assert min(bounds) > Q(1, 1024)
+    assert 1 + 16*min(bounds) > Q(64, 63)
     assert 3*(Q(3, 4)-TAU/LAM)-Q(14, 10) > Q(1, 2)
     assert 3*TAU/LAM+Q(1, 2)+Q(3, 4) < 2
     assert (5+LAM)*Q(64, 49) <= 8
@@ -521,15 +525,30 @@ def check_one_chain(F, blocks):
 
 def exhaustive():
     tables = chains = stops = 0
+    distinct_parts = set()
+    distinct_part_stops = set()
+    distinct_reps = set()
+    distinct_rep_stops = set()
     for tail in product((-1, 0, 1), repeat=7):
         f = (0,)+tail
         if submodular(f, 3):
             tables += 1
             for blocks in ordered_partitions(3):
-                stops += check_one_chain(f, blocks)
+                stop = check_one_chain(f, blocks)
+                stops += stop
                 chains += 1
-    assert tables == 168 and chains == 4032 and 0 < stops < chains
-    return tables, chains, stops
+                part_key = (f, tuple(blocks.values()))
+                rep_key = (f, tuple(blocks.items()))
+                distinct_parts.add(part_key)
+                distinct_reps.add(rep_key)
+                if stop:
+                    distinct_part_stops.add(part_key)
+                    distinct_rep_stops.add(rep_key)
+    assert tables == 168 and chains == 4032 and stops == 1590
+    assert len(distinct_parts) == 2184 and len(distinct_part_stops) == 507
+    assert len(distinct_reps) == 3528 and len(distinct_rep_stops) == 1086
+    return (tables, chains, len(distinct_parts), len(distinct_reps),
+            stops, len(distinct_part_stops), len(distinct_rep_stops))
 
 
 def skew_function(n, kind, rng):
@@ -697,9 +716,10 @@ def main():
     constants()
     join_tests()
     print("PASS  exact progress constants and cancellation tests", flush=True)
-    a, b, c = exhaustive()
-    print(f"PASS  {a} normalized ternary tables, {b} ordered block chains, "
-          f"{c} terminal decodings", flush=True)
+    a, b, bp, br, c, cp, cr = exhaustive()
+    print(f"PASS  {a} normalized ternary tables, {b} permutation-and-split trials "
+          f"({bp} distinct table/ordered-partition pairs; {br} retaining reps), "
+          f"{c} terminal trials ({cp} distinct; {cr} retaining reps)", flush=True)
     print(f"PASS  {bipartite_test()} distinct bipartite cut families", flush=True)
     rng = Random(20261222)
     metrics = [stress_case(rng, i) for i in range(96)]

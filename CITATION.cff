@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Please cite the accompanying manuscript using the preferred citation below."
 title: "Deterministic Near-Linear Adaptive Depth for Strongly Polynomial Submodular Minimization"
-version: "1.0.0"
+version: "1.1.0"
 doi: "10.5281/zenodo.25539373"
 license: CC-BY-4.0
 type: software
@@ -24,9 +24,10 @@ abstract: >-
   Deterministic strongly polynomial algorithm and exact rational verification
   suite for submodular function minimization in O(n log(n+2)) adaptive
   value-oracle rounds, batch width at most n+1, O(n^2 log(n+2)) total queries,
-  and Otilde(n^4) auxiliary arithmetic operations (or Otilde(n^{omega+1}) with
-  fast matrix multiplication), returning the minimum value, a minimizing set,
-  and a complete Birkhoff representation of all minimizers.
+  and Otilde(n^4) auxiliary arithmetic operations (or O(n^{omega+1+epsilon})
+  for each fixed epsilon > 0 with fast matrix multiplication), returning the
+  minimum value, a minimizing set, and a complete Birkhoff representation of
+  all minimizers.
 keywords:
   - submodular function minimization
   - strongly polynomial algorithms
@@ -47,8 +48,8 @@ preferred-citation:
       orcid: "https://orcid.org/0009-0008-3096-1669"
   year: 2026
   month: 12
-  version: "1.0.0"
+  version: "1.1.0"
   doi: "10.5281/zenodo.25539373"
   publisher:
     name: Zenodo
-  notes: "Preprint dated December 23, 2026 (v1.0.0 DOI: 10.5281/zenodo.25539374)."
+  notes: "Preprint dated December 23, 2026 (v1.1.0 DOI: 10.5281/zenodo.25540655)."

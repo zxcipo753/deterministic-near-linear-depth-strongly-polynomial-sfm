@@ -3,7 +3,7 @@
 **Qian Peng** · [0009-0009-2486-2485](https://orcid.org/0009-0009-2486-2485) · Corresponding author · [qianpeng@student.unimelb.edu.au](mailto:qianpeng@student.unimelb.edu.au)  
 **Peiwei Wu** · [0009-0008-3096-1669](https://orcid.org/0009-0008-3096-1669)
 
-Preprint dated December 23, 2026 · Package version 1.0.0 · [Concept DOI 10.5281/zenodo.25539373](https://doi.org/10.5281/zenodo.25539373) · [v1.0.0 DOI 10.5281/zenodo.25539374](https://doi.org/10.5281/zenodo.25539374)
+Preprint dated December 23, 2026 · Package version 1.1.0 · [Concept DOI 10.5281/zenodo.25539373](https://doi.org/10.5281/zenodo.25539373) · [v1.1.0 DOI 10.5281/zenodo.25540655](https://doi.org/10.5281/zenodo.25540655)
 
 [Read the manuscript](main.pdf) · [LaTeX source](main.tex) · [Exact verifier](verify.py) · [Citation](CITATION.cff) · [Preprint metadata](.zenodo.json) · [License](LICENSE)
 
@@ -18,7 +18,7 @@ Given exact value-oracle access to a submodular function $f \colon 2^V \to \math
 | Total value queries | $O(n^2 \log(n+2))$ |
 | Auxiliary arithmetic operations and comparisons (dense algebra) | $\widetilde{O}(n^4)$ |
 
-Replacing ordinary dense matrix products and inversions with fast matrix multiplication (exponent $\omega$) improves the auxiliary arithmetic operation count to $\widetilde{O}(n^{\omega+1})$. The algorithm uses only exact additions, subtractions, multiplications, divisions, and order comparisons; it requires no range bound, integrality gap, or precision parameter for $f$. On rational oracle replies of bit length at most $L$, all intermediate rational encodings have length polynomial in $n$ and $L$, while the operation count is independent of $L$.
+Replacing ordinary dense matrix products and inversions with fast matrix multiplication (exponent $\omega$) via recursive SPD Schur-complement inversion improves the auxiliary arithmetic operation count to $O(n^{\omega+1+\varepsilon})$ for each fixed $\varepsilon > 0$. The algorithm uses only exact additions, subtractions, multiplications, divisions, and order comparisons; it requires no range bound, integrality gap, or precision parameter for $f$. On rational oracle replies of bit length at most $L$, all intermediate rational encodings have length polynomial in $n$ and $L$, while the operation count is independent of $L$.
 
 Together with the randomized $\Omega_a(n/\log n)$ round lower bound for batch width $n^a$ (Chakrabarty, Graur, Jiang, and Sidford, FOCS 2022) and the $\Omega(n^2/\log n)$ query lower bound for recovering all minimizers (Harvey 2008), both the adaptive depth and total query count for full-lattice recovery are tight up to $O(\log^2 n)$ factors.
 
@@ -30,9 +30,9 @@ Together with the randomized $\Omega_a(n/\log n)$ round lower bound for batch wi
 - **Section 5 (Constant barrier progress):** Proves from scratch that every nonterminal cut insertion increases $\Phi = \min_K \Psi$ by at least $1/1024$.
 - **Section 6 (Rational recentering):** Restores $\|\nabla\Psi_+(z)\|_{H_+(z)^{-1}} \le \tau$ in $O(1)$ dyadic-rounded local gradient steps using zero logarithms, square roots, or oracle queries.
 - **Section 7 (Termination & terminal Birkhoff decoding):** Bounds total cut insertions by $O(n \log(n+2))$ via the origin barrier value $\Psi(0)$, and recovers all minimizers from the terminal zero-excess chain in at most $k - 1 \le n - 1$ additional parallel batches of width at most $k - 1$.
-- **Section 8 (Strong polynomiality):** Establishes polynomial rational bit lengths for all stored centers, rows, and exact Schur-complement inverses, plus the $\widetilde{O}(n^{\omega+1})$ fast-matrix-multiplication remark.
+- **Section 8 (Strong polynomiality):** Establishes polynomial rational bit lengths for all stored centers, rows (jointly clearing row and slack dyadic denominators), and exact Schur-complement inverses, plus the $O(n^{\omega+1+\varepsilon})$ ($\forall\,\varepsilon>0$) fast-matrix-multiplication remark via recursive SPD block inversion.
 - **Section 9 (Optional certified shortcuts):** Proves an exact rational certificate $32 Q_{K_+}(w) \ge 33 Q_K(z)$ allowing damped-Newton trial proposals while preserving all worst-case guarantees.
-- **Section 10 (Comparison & exact checks):** Compares with prior work (Jiang 2023, CGJS 2022/2023, Peng & Wu 2026, Ene & Nguyễn 2026, Bixby–Cunningham–Topkis 1985, Harvey 2008, Zhu 2026), includes the bounded-error counting proof of Harvey's $\Omega(n^2/\log n)$ query lower bound, and summarizes the exact finite verifier.
+- **Section 10 (Comparison & exact checks):** Compares with prior work (Jiang 2023, Balkanski–Singer 2020, CGJS 2022/2023, Peng & Wu 2026, Dadush–Végh–Zambelli 2021, Ene & Nguyễn 2026, Bixby–Cunningham–Topkis 1985, Harvey 2008, Kelin Zhu 2026), includes the bounded-error counting proof of Harvey's $\Omega(n^2/\log n)$ query lower bound, and summarizes the exact finite verifier.
 
 ## Reproduce the Exact Checks
 
@@ -46,11 +46,11 @@ The verifier requires Python 3.9+ and uses only the standard library (exact `fra
 
 | Check | Coverage |
 | --- | --- |
-| Explicit constants & joining rule | Exact rational verification of all inequalities in §§3, 5, 6, 9 plus adversarial cancellation/orientation tests of the weighted binary-tree join (§4). |
-| Exhaustive ternary submodular tables | All 168 normalized ternary submodular functions on $n=3$, across all 4,032 ordered block chains and 1,590 terminal decodings. |
+| Explicit constants & joining rule | Exact rational verification of selected constant inequalities in §§3, 5, 6, 9 plus adversarial cancellation/orientation tests of the weighted binary-tree join (§4). |
+| Exhaustive ternary submodular tables | All 168 normalized ternary submodular functions on $n=3$, across all 4,032 permutation-and-split trials (2,184 distinct table/ordered-partition pairs; 3,528 retaining block representatives) and 1,590 terminal decoding trials (507 distinct; 1,086 retaining representatives). |
 | Bipartite cut families | All 512 distinct minimizing families on $n=6$ from Harvey's lower-bound construction, verifying exact terminal Birkhoff recovery. |
 | Skewed-weight metrics | 96 random skewed-weight instances ($n \in [2,8]$), exercising 104 agreement merges and 81 nonzero prefix cuts. |
-| Complete end-to-end solver runs | 16 complete runs (including $n \in [0,6]$, weights up to $2^{4096}$, fractional replies, simultaneous endpoint restoration, and literal Newton-free §6 recentering): 59 batches, 190 queries, 9 merges, 2 regular insertions, 23 certified shortcuts, and 160 descent steps. |
+| Complete end-to-end solver runs | 16 complete runs (including $n \in [0,6]$, weights up to $2^{4096}$, fractional replies, simultaneous endpoint restoration, and literal Newton-free §6 recentering): 59 batches, 190 queries, 9 merges, 2 regular insertions (each verified against $Q_+/Q \ge 64/63 > e^{1/64}$), 23 certified shortcuts, and 160 descent steps (each verified against $Q_+^{\mathrm{next}}/Q_+ \le 1 - \tau^2/4 < e^{-\tau^2/4}$). |
 
 ## Build the Manuscript
 
