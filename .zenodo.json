@@ -1,0 +1,41 @@
+{
+  "title": "Deterministic Near-Linear Adaptive Depth for Strongly Polynomial Submodular Minimization",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publisher": "Zenodo",
+  "version": "1.0.0",
+  "publication_date": "2026-12-23",
+  "language": "eng",
+  "license": "cc-by-4.0",
+  "creators": [
+    {
+      "name": "Peng, Qian",
+      "orcid": "0009-0009-2486-2485",
+      "affiliations": []
+    },
+    {
+      "name": "Wu, Peiwei",
+      "orcid": "0009-0008-3096-1669",
+      "affiliations": []
+    }
+  ],
+  "description": "<p>We present a deterministic, strongly polynomial algorithm for exact submodular function minimization on an n-element ground set achieving near-linear adaptive depth. Given exact value-oracle access to a submodular function f: 2<sup>V</sup> &rarr; &#8477; with |V| = n &ge; 2, the algorithm uses O(n log(n + 2)) adaptive rounds of parallel queries with batch width at most n + 1, issuing O(n<sup>2</sup> log(n + 2)) total value evaluations and O&#771;(n<sup>4</sup>) auxiliary arithmetic operations and comparisons under ordinary dense linear algebra (or O&#771;(n<sup>&omega;+1</sup>) using fast matrix multiplication). It returns the minimum value, a minimizing subset, and a complete Birkhoff representation of all minimizing subsets via fixed coordinates and pairwise implications. All round, query, and arithmetic bounds are independent of the range, integrality gap, or bit complexity of f; on rational oracle replies of at most L bits, every intermediate encoding length is polynomial in n and L.</p><p>The algorithm maintains a single full-dimensional localization polytope K &sube; [&minus;1, 1]<sup>n</sup> containing 0 in its interior and every minimizing indicator vector, together with a normalized hybrid log-determinant and logarithmic barrier. Rather than extracting directed arcs sequentially or restarting after contractions, we test coordinate differences e<sub>p</sub> &minus; e<sub>q</sub> directly in the local metric: whenever the metric width along e<sub>p</sub> &minus; e<sub>q</sub> falls below an explicit threshold, all minimizing indicators agree on p and q, allowing zero-query block merging while leaving K, its barrier, and its center unchanged. When no surviving pair can be merged, a deterministic weighted binary-tree perturbation separates all remaining representative coordinates by an explicit inverse-polynomial margin &delta; inside a small local ball around the center. A single parallel prefix batch then either certifies optimality—triggering an at-most-(n&minus;1)-round, width-at-most-(n&minus;1) terminal Birkhoff decoder for all minimizers—or produces a short dyadic cutting plane whose normalized margin cancels the scale of f and increases the barrier minimum by a fixed constant. Every progress and rational recentering estimate is proved from first principles, and an accompanying zero-dependency Python verifier reproduces all explicit numerical inequalities and end-to-end exact small-instance runs.</p>",
+  "keywords": [
+    "submodular function minimization",
+    "strongly polynomial algorithms",
+    "parallel algorithms",
+    "adaptive query complexity",
+    "cutting-plane methods",
+    "hybrid barrier",
+    "Birkhoff representation",
+    "combinatorial optimization"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/zxcipo753/deterministic-near-linear-depth-strongly-polynomial-sfm",
+      "relation": "isSupplementedBy",
+      "scheme": "url",
+      "resource_type": "software"
+    }
+  ]
+}

@@ -1,0 +1,912 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=1.08in,top=1.00in,bottom=1.02in,footskip=28pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem,tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{microtype}
+\definecolor{ink}{HTML}{193F57}
+\definecolor{lake}{HTML}{096966}
+\definecolor{rust}{HTML}{A44720}
+\definecolor{sand}{HTML}{F7F8FA}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=lake,urlcolor=lake,
+ pdftitle={Deterministic Near-Linear Adaptive Depth for Strongly Polynomial Submodular Minimization},
+ pdfauthor={Qian Peng and Peiwei Wu}]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\raggedbottom
+\setlength{\parindent}{1.25em}
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=9000
+\widowpenalty=9000
+\displaywidowpenalty=9000
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\Otil}{\widetilde{O}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\intr}{\operatorname{int}}
+\newcommand{\norm}[1]{\lVert #1 \rVert}
+\newcommand{\abs}[1]{\lvert #1 \rvert}
+\newcommand{\ip}[2]{\langle #1, #2 \rangle}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv\kern.06em:\kern.06em#1}}
+\newcommand{\doi}[2]{\href{https://doi.org/#1}{#2}}
+
+\title{\bfseries Deterministic Near-Linear Adaptive Depth for\\ Strongly Polynomial Submodular Minimization}
+\author{Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{qianpeng@student.unimelb.edu.au}.} \and Peiwei Wu}
+\date{December 23, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a deterministic, strongly polynomial algorithm for exact submodular function minimization (SFM) on an $n$-element ground set that achieves near-linear adaptive depth. Given exact value-oracle access to a submodular function $f\colon 2^V\to\R$ with $\abs{V}=n\ge 2$, the algorithm makes $O(n\log(n+2))$ adaptive rounds of parallel queries with batch width at most $n+1$, issuing $O(n^2\log(n+2))$ total value evaluations and $\Otil(n^4)$ auxiliary arithmetic operations and comparisons under ordinary dense linear algebra (or $\Otil(n^{\omega+1})$ using fast matrix multiplication). It returns the minimum value, a minimizing subset, and a complete Birkhoff representation of all minimizing sets via fixed coordinates and pairwise implications. All round, query, and arithmetic bounds are independent of the range, integrality gap, or bit complexity of $f$; on rational outputs of bit length at most $L$, every intermediate rational number has encoding length polynomial in $n$ and $L$.
+
+The algorithm maintains a single full-dimensional localization polytope $K\subseteq[-1,1]^n$ containing $0$ in its interior and every minimizing indicator vector, equipped with a normalized hybrid log-determinant and logarithmic barrier. Rather than extracting directed arcs sequentially or restarting after contractions, we test coordinate differences $e_p-e_q$ directly in the local metric: whenever the metric width along $e_p-e_q$ drops below an explicit threshold, all minimizing indicators must agree on $p$ and $q$, allowing block merging without changing $K$, its barrier, or its center. When no surviving pair can be merged, a deterministic weighted binary-tree perturbation separates all remaining representative coordinates by an explicit inverse-polynomial gap $\delta$ within a tiny local ball around the center. A single parallel prefix batch then either certifies optimality---triggering an at-most-$(n-1)$-round, width-at-most-$(n-1)$ terminal Birkhoff decoder---or yields a short dyadic cutting plane whose normalized margin cancels the scale of $f$ and increases the barrier potential by a fixed constant. Every analytic inequality and recentering bound is established from first principles, without relying on any external optimization routine as a black box.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+Let $V$ be a finite ground set of size $n=\abs{V}$, and let $f\colon 2^V\to\R$ be a submodular function, meaning that
+\[
+ f(A)+f(B)\ge f(A\cup B)+f(A\cap B)\qquad\text{for all } A,B\subseteq V.
+\]
+We access $f$ through an exact value oracle operating in parallel rounds. In each adaptive round, the algorithm submits a list (batch) of subsets of $V$ fixed prior to seeing any answer in that batch, and receives the exact value $f(S)$ for every subset $S$ in the list. The \emph{adaptive depth} (round complexity) is the number of batches submitted, the \emph{width} is the maximum size of any batch, and the \emph{query complexity} is the total number of subset evaluations. Sequential local computation is permitted between batches.
+
+Submodular function minimization (SFM) is a cornerstone of combinatorial optimization~\cite{GLS,Lovasz,Schrijver,IFF}. In the sequential model, strongly polynomial algorithms---whose oracle and arithmetic complexity depend only on $n$ and not on the values of $f$---have progressed from $\Otil(n^3\mathrm{EO}+n^4)$~\cite{LSW,DVZ,JLSZ} to $\Otil(n^2\mathrm{EO}+n^3)$ in the recent work of Ene and Nguy\~{\^e}n~\cite{EN26}. In the parallel value-oracle model, Balkanski and Singer~\cite{BS20}, Chakrabarty, Chen, and Khanna~\cite{CCK}, and Chakrabarty, Graur, Jiang, and Sidford~\cite{CGJS22} established polynomial adaptive-depth lower bounds, culminating in an unrestricted-range randomized lower bound of $\Omega_a(n/\log n)$ rounds for any algorithm whose batch width is at most $n^a$~\cite[Theorem~1.2]{CGJS22}. On the upper-bound side, Jiang~\cite{Jiang23} showed that $O(n\log n)$ calls to a separation oracle suffice for minimizing convex functions over the unit box with rational minimizers---which translates to $O(n\log n)$ adaptive prefix-evaluation batches for SFM---but at the expense of exponential auxiliary local computation. Conversely, strongly polynomial cutting-plane and arc-finding methods such as~\cite{LSW,DVZ,EN26} discover up to $\Theta(n^2)$ directed implications sequentially across rounds, so their accounting does not by itself yield near-linear adaptive depth. Recent range-sensitive parallel algorithms~\cite{CGJS23,PW26} achieve sublinear depth when the integer range $M$ is small, but their worst-case strongly polynomial cap remains superlinear ($O(n^{5/2}\log^{13/4}(n+2))$ in~\cite{PW26}).
+
+This paper closes the gap between near-linear adaptive depth and strong polynomiality simultaneously, deterministically, and for the full minimizing lattice.
+
+\begin{theorem}[Main Theorem]\label{thm:main}
+There is a deterministic algorithm that, given exact value-oracle access to any submodular function $f\colon 2^V\to\R$ on $\abs{V}=n$ elements, returns the minimum value $\min_{S\subseteq V} f(S)$, a minimizing subset $S_*\subseteq V$, and a complete description of all minimizing subsets in the form of forced-in elements, forced-out elements, and pairwise implications ($u\in S\Rightarrow v\in S$). For $n\ge 2$, its worst-case resource bounds are given in \cref{tab:bounds}.
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\caption{Worst-case resource bounds of the algorithm in \cref{thm:main} for $n\ge 2$.}\label{tab:bounds}
+\medskip
+\begin{tabular}{@{}lr@{}}
+\toprule
+Resource & Worst-case bound \\
+\midrule
+Adaptive value-oracle rounds & $O(n\log(n+2))$ \\
+Queries in one round (width) & at most $n+1$ \\
+Total value queries & $O(n^2\log(n+2))$ \\
+Auxiliary arithmetic operations and comparisons (dense algebra) & $\Otil(n^4)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The auxiliary operations consist exclusively of exact additions, subtractions, multiplications, divisions, and order comparisons. The algorithm never uses a range bound, an integrality gap, or a precision parameter for $f$. For arbitrary real oracle replies the computational model is exact real arithmetic with order comparisons; when $f$ takes rational values of encoding length at most $L$ bits, every intermediate rational number computed by the algorithm has bit length polynomial in $n$ and $L$, while the number of arithmetic operations remains independent of $L$. As noted in \cref{rem:fmm}, replacing ordinary dense matrix multiplication and inversion by fast matrix multiplication with exponent $\omega$ reduces the auxiliary arithmetic operation count from $\Otil(n^4)$ to $\Otil(n^{\omega+1})$.
+
+In particular, \cref{thm:main} achieves the strongly polynomial $\Otil(n)$ adaptive-depth target deterministically with linear batch width $n+1$. Together with the randomized $\Omega_a(n/\log n)$ lower bound of~\cite{CGJS22} for batch width $n^a$, the adaptive round complexity is pinned down up to an $O(\log^2 n)$ factor. Furthermore, because the algorithm outputs the entire lattice of minimizers, Harvey's deterministic $\Omega(n^2/\log n)$ query lower bound~\cite[Theorem~5.11]{Harvey08} (whose short proof and bounded-error extension we include in \cref{sec:compare}) shows that our $O(n^2\log(n+2))$ total query count is simultaneously optimal up to a $O(\log^2 n)$ factor for recovering all minimizers. We do not assert tightness of the logarithmic factors or optimality of the query count when only a single minimizer is desired.
+
+\subsection{Overview of the Mechanism}\label{sec:overview}
+
+The central difficulty in combining cutting-plane geometry with near-linear adaptive depth is twofold. First, the scale of $f$ can be doubly exponential in $n$, so a standard subgradient of the Lov\'asz extension can have wildly varying coordinate magnitudes unless normalized. Second, standard strongly polynomial reductions maintain a directed ring family of implications $u\to v$, contracting strongly connected components and restarting or projecting the localization body; discovering one implication per batch can spend $\Omega(n^2)$ adaptive rounds before contractions collapse the ground set.
+
+Our algorithm resolves both obstructions by keeping the geometry permanently in the original ambient space $\R^n$ and testing \emph{undirected agreement} rather than directed implications:
+
+\begin{enumerate}[leftmargin=1.8em,itemsep=0.35em]
+\item \textbf{Fixed-space localization with representative blocks.} We maintain a partition of $V$ into $k\le n$ nonempty blocks, each with a designated representative, together with a single full-dimensional polytope $K\subseteq[-1,1]^n$ containing $0$ in its interior and containing the $\{0,1\}$-indicator $\chi_*$ of \emph{every} minimizer of $f$, with $\chi_*$ constant on every block.
+\item \textbf{Zero-query agreement merges.} Equip $K$ with a normalized hybrid barrier $\Psi(z)=\frac{1}{2}\log\det H(z)-\lambda\sum_i\log(s_i(z)/\rho_i)$ and maintain a certified center $z\in\intr(K)$ with $\norm{\nabla\Psi(z)}_{H(z)^{-1}}\le\tau$. Any point $y\in K$ lies at $H(z)$-distance at most $B=64m$ from $z$. Consequently, if two representatives $p,q$ satisfy $(e_p-e_q)^T H(z)^{-1}(e_p-e_q)<1/(16B^2)$, then every minimizing indicator obeys $\abs{(\chi_*)_p-(\chi_*)_q}<1/2$, forcing $(\chi_*)_p=(\chi_*)_q$. We merge their blocks immediately, using zero oracle queries, while leaving $K$, $\Psi$, and $z$ completely untouched.
+\item \textbf{Deterministic coordinate separation.} Once no surviving pair passes the merge test, every surviving difference $e_p-e_q$ has metric norm at least $1/(4B)$. A deterministic weighted binary tree combines $n$ scaled inverse-metric columns $v_i=(\eta/n)H(z)^{-1}e_i$ using dyadic multipliers $t\in[1/2,1)$ chosen by a potential-charging interval sweep, producing a strictly feasible query point $x\in K$ within $H(z)$-distance $\eta$ of $z$ whose surviving representative coordinates are pairwise separated by an explicit inverse-polynomial margin $\delta = \eta/(32nB^2D^2)$ with $D\le 256n^6$.
+\item \textbf{Scale-free prefix cuts and constant potential gain.} Ordering the $k$ blocks by decreasing coordinate of $x$ and querying all $k+1$ prefixes in a single parallel batch yields a chain minimum $c$ and an endpoint-lowered nonnegative submodular excess $h$. If the total proper-prefix excess $S=\sum_{j=1}^{k-1}h(P_j)$ vanishes, then $c$ is globally optimal and a terminal Birkhoff decoder extracts all minimizers in at most $k-1\le n-1$ additional parallel batches of width at most $k-1$. Otherwise, lifting the greedy vector to representatives and summing by parts produces a normalized direction $b_0=\frac{1}{2}\sum_{j=1}^{k-1}(h_j/S)(e_{p_j}-e_{p_{j+1}})$ in which the scale of $f$ cancels completely: $b_0^T\chi_*\le 0$ for every minimizer, while $b_0^Tx\ge\delta/2$. Rounding the weights to a dyadic denominator $T\ge 16n/\delta$ yields a short rational cut $b^Ty\le\rho$ whose insertion increases the barrier minimum $\Phi=\min_K\Psi$ by at least $1/1024$.
+\item \textbf{Rational recentering and global budget.} A bounded number of dyadic-rounded local gradient steps restores $\norm{\nabla\Psi_+}_{H_+^{-1}}\le\tau$ without logarithms, roots, or oracle queries. Comparing the linear growth $\Phi\ge\frac{n}{2}\log 2+k'/1024$ against the origin upper bound $\Psi(0)\le\frac{n}{2}\log(16m/(n\delta^2))$ forces the total number of insertions $k'$ to be $O(n\log(n+2))$.
+\end{enumerate}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  node distance=8mm and 10mm,
+  box/.style={rectangle,rounded corners=3pt,draw=ink,thick,fill=sand,
+              align=center,font=\small,inner sep=5pt,text width=4.0cm,minimum height=11.5mm},
+  term/.style={rectangle,rounded corners=3pt,draw=lake,thick,fill=lake!8,
+               align=center,font=\small,inner sep=5pt,text width=4.0cm,minimum height=11.5mm},
+  arr/.style={-{Stealth[length=2.4mm]},thick,ink}
+]
+  \node[box] (center) {Certified center $z\in\intr(K)$\\$\|\nabla\Psi(z)\|_{H^{-1}}\le\tau$};
+  \node[box, right=of center] (merge) {Agreement test~\eqref{eq:merge}\\Merge blocks; $K,z$ fixed};
+  \node[box, right=of merge] (sep) {Weighted tree (\S\ref{sec:sep})\\$x\in K$, gaps $\ge\delta$};
+  \node[box, below=10mm of sep] (batch) {1 parallel batch ($k+1$ prefixes)\\Compute $c$, $h_j$, $S=\sum h_j$};
+  \node[box, left=of batch] (cut) {$S>0$: short cut $b^Ty\le\rho$\\$\Phi_+\ge\Phi+1/1024$};
+  \node[box, left=of cut] (recenter) {Rational recentering\\$O(1)$ steps, $0$ queries};
+  \node[term, below=9mm of batch] (decode) {$S=0$: optimal ($c=\min f$)\\Birkhoff decoder ($\le k-1$ batches)};
+
+  \draw[arr] (center) -- (merge);
+  \draw[arr] (merge) -- (sep);
+  \draw[arr] (sep) -- (batch);
+  \draw[arr] (batch) -- node[right,font=\scriptsize]{$S=0$} (decode);
+  \draw[arr] (batch) -- node[above,font=\scriptsize]{$S>0$} (cut);
+  \draw[arr] (cut) -- (recenter);
+  \draw[arr] (recenter) -- (center);
+\end{tikzpicture}
+\caption{One adaptive round of the algorithm. Agreement merges, coordinate separation, cut rounding, and recentering use zero value-oracle queries; every nonterminal batch inserts one row and raises the barrier minimum $\Phi$ by at least $1/1024$.}\label{fig:circuit}
+\end{figure}
+
+Conceptually, our proof draws on the endpoint-lowering normalization and normalized hybrid barrier introduced by Ene and Nguy\~{\^e}n~\cite{EN26}. However, the agreement merge rule, deterministic coordinate-separation tree, representative lift, self-contained rational recentering analysis, and parallel terminal Birkhoff decoder yield a completely different use of this geometry and require no quantitative theorem from~\cite{EN26} or any external optimization routine.
+
+\section{One-Round Circuit and Endpoint-Normalized Prefix Cuts}\label{sec:round}
+
+Throughout the paper, $\log$ denotes the natural logarithm and $\log_2$ denotes base-$2$ logarithm. For $v\in\R^n$ and a symmetric positive definite matrix $H\succ 0$, we write $\norm{v}_H=(v^THv)^{1/2}$. The standard basis vectors of $\R^n$ are $e_1,\dots,e_n$. For any subset $S\subseteq V$, let $\chi_S\in\{0,1\}^n$ denote its indicator vector.
+
+The algorithm maintains a partition $\mathcal{B}=\{C_1,\dots,C_k\}$ of $V$ into $k\ge 1$ nonempty blocks, each equipped with a designated representative $p_r\in C_r$, together with a full-dimensional polytope $K\subseteq\R^n$ satisfying two invariants:
+\begin{enumerate}[label=(\textbf{I\arabic*}),leftmargin=2.8em]
+\item\label{inv:origin} $0\in\intr(K)$ and $K\subseteq[-1,1]^n$.
+\item\label{inv:min} For \emph{every} minimizer $S_*$ of $f$, its indicator $\chi_*\coloneqq\chi_{S_*}$ belongs to $K$ and is constant on every block $C\in\mathcal{B}$ (i.e., $S_*\cap C\in\{\varnothing,C\}$).
+\end{enumerate}
+
+Initially, $K=[-1,1]^n$ and $\mathcal{B}=\{\{i\}:i\in V\}$ consists of singleton blocks, which trivially satisfy \ref{inv:origin}--\ref{inv:min}. For any subset of blocks $X\subseteq\mathcal{B}$, define the induced block function
+\[
+ F(X)\coloneqq f\!\left(\bigcup_{C\in X} C\right).
+\]
+Because taking unions of blocks commutes with union and intersection, $F\colon 2^{\mathcal{B}}\to\R$ is submodular. By invariant~\ref{inv:min}, the map $X\mapsto\bigcup_{C\in X}C$ is a bijection between the minimizers of $F$ and the minimizers of $f$, and in particular $\min_{X\subseteq\mathcal{B}}F(X)=\min_{S\subseteq V}f(S)$.
+
+Suppose there are $k=\abs{\mathcal{B}}\ge 1$ current blocks and we are given a point $x\in K$ whose representative coordinates $x_p$ ($p$ a representative) are pairwise separated by at least $\delta\in(0,1]$. Order the blocks $C_1,\dots,C_k$ with representatives $p_1,\dots,p_k$ so that
+\[
+ x_{p_1}>x_{p_2}>\dots>x_{p_k},\qquad x_{p_j}-x_{p_{j+1}}\ge\delta\quad (1\le j\le k-1).
+\]
+Define the prefix sets $P_0\coloneqq\varnothing$ and $P_j\coloneqq\{C_1,\dots,C_j\}$ for $1\le j\le k$. In a single parallel round of width $k+1\le n+1$, query $F(P_0),F(P_1),\dots,F(P_k)$. Let
+\[
+ c\coloneqq\min_{0\le j\le k} F(P_j),\qquad
+ h(X)\coloneqq\begin{cases}
+ 0 & \text{if } X=\varnothing \text{ or } X=P_k,\\
+ F(X)-c & \text{otherwise.}
+ \end{cases}
+\]
+
+\begin{lemma}[Endpoint-lowered greedy inequality]\label{lem:greedy}
+The function $h\colon 2^{\mathcal{B}}\to\R$ is submodular, satisfies $h(X_*)\le 0$ for every minimizer $X_*$ of $F$, and satisfies $h_j\coloneqq h(P_j)\ge 0$ for all $0\le j\le k$. Setting $g_j\coloneqq h_j-h_{j-1}$ for $1\le j\le k$, every block subset $X\subseteq\mathcal{B}$ obeys
+\begin{equation}\label{eq:greedy}
+ \sum_{j\colon C_j\in X} g_j \le h(X).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Subtracting the constant $c$ from $F$ preserves submodularity, and $F(\varnothing)-c\ge 0$, $F(P_k)-c\ge 0$ by definition of $c$. Lowering the values of $F-c$ at the two extreme elements $\varnothing$ and $P_k$ to $0$ preserves submodularity: for comparable subsets $A,B\subseteq\mathcal{B}$ we have $\{A\cup B,A\cap B\}=\{A,B\}$, so $h(A\cup B)+h(A\cap B)=h(A)+h(B)$ holds with equality; for incomparable subsets $A,B$, neither $A$ nor $B$ can be $\varnothing$ or $P_k$, so $h(A)=F(A)-c$, $h(B)=F(B)-c$, while $h(A\cup B)\le F(A\cup B)-c$ and $h(A\cap B)\le F(A\cap B)-c$, yielding $h(A\cup B)+h(A\cap B)\le h(A)+h(B)$.
+
+For any minimizer $X_*$ of $F$, we have $F(X_*)\le c$, hence $h(X_*)\le 0$ whether or not $X_*\in\{\varnothing,P_k\}$. Clearly $h_0=h_k=0$, and $h_j=F(P_j)-c\ge 0$ for $1\le j\le k-1$. Finally, for any $X\subseteq\mathcal{B}$ and any $j\in\{1,\dots,k\}$ with $C_j\in X$, applying submodularity of $h$ to $(P_{j-1}\cap X)\cup\{C_j\}$ and $P_{j-1}$ (whose union is $P_j$ and intersection is $P_{j-1}\cap X$) gives
+\[
+ h\big((P_{j-1}\cap X)\cup\{C_j\}\big)-h(P_{j-1}\cap X)\ge h(P_j)-h(P_{j-1})=g_j.
+\]
+Summing this inequality over all $j$ with $C_j\in X$ telescopes the left-hand side from $h(\varnothing)=0$ to $h(X)$, establishing~\eqref{eq:greedy}.
+\end{proof}
+
+Let $S\coloneqq\sum_{j=1}^{k-1} h_j\ge 0$. If $S=0$, then $h_j=0$ for every $0\le j\le k$, so $g_j=0$ for all $j$ and~\eqref{eq:greedy} yields $h(X)\ge 0$ for all $X\subseteq\mathcal{B}$. Hence $F(X)\ge c$ for every $X\subseteq\mathcal{B}$, certifying that $c$ is the exact minimum of $f$, attained by at least one queried prefix $P_j$. This immediately covers $k=1$ (where the empty sum is $S=0$); the degenerate case $n=0$ is handled directly by a single query to $\varnothing$.
+
+Now suppose $S>0$ (which requires $k\ge 2$). Lift the greedy vector strictly to the representative coordinates and divide by $2S$. Setting $d_j\coloneqq e_{p_j}-e_{p_{j+1}}$ and using $h_0=h_k=0$, summation by parts yields
+\begin{equation}\label{eq:b0}
+ b_0\coloneqq \frac{1}{2S}\sum_{j=1}^k g_j e_{p_j}
+    = \frac{1}{2}\sum_{j=1}^{k-1} \frac{h_j}{S}\,d_j.
+\end{equation}
+Because every minimizing indicator $\chi_*$ is constant on blocks and corresponds to a minimizer $X_*$ of $F$, \cref{lem:greedy} gives $b_0^T\chi_*=\frac{1}{2S}\sum_{j:C_j\in X_*}g_j\le\frac{1}{2S}h(X_*)\le 0$. Meanwhile, $b_0^Tx=\frac{1}{2}\sum_{j=1}^{k-1}(h_j/S)(x_{p_j}-x_{p_{j+1}})\ge\delta/2$: this is half a convex combination of consecutive gaps, so any enormous scale disparity among prefix values cancels identically.
+
+To keep all cutting-plane coefficients short dyadic rationals, let $T$ be the least power of two satisfying $T\ge 16n/\delta$, and define
+\[
+ w_j\coloneqq \frac{\lfloor T h_j/S\rfloor}{T}\quad (1\le j\le k-1),\qquad
+ b\coloneqq \frac{1}{2}\sum_{j=1}^{k-1} w_j d_j.
+\]
+
+\begin{lemma}[Short rational prefix cut]\label{lem:cut}
+Suppose $S>0$ and $\delta\in(0,1]$. The vector $b$ satisfies $\norm{b}_1\le 1$, $\sum_{r=1}^n b_r=0$, and
+\begin{equation}\label{eq:cut}
+ b^Tx\ge \frac{\delta}{3},\qquad b^T\chi_*\le \frac{\delta}{32}
+ \qquad\text{for every minimizer } S_* \text{ of } f.
+\end{equation}
+Each integer $\lfloor T h_j/S\rfloor$ is computed by binary search over $\{0,1,\dots,T\}$ using $O(\log(n/\delta))$ comparisons of the form $aS\le T h_j$.
+\end{lemma}
+
+\begin{proof}
+Since $0\le w_j\le h_j/S$ and $\norm{d_j}_1=2$, we have $\norm{b}_1\le\frac{1}{2}\sum_{j=1}^{k-1}w_j\cdot 2\le\sum_{j=1}^{k-1}h_j/S=1$, and $d_j^T\one=0$ implies $b^T\one=0$. Because $h_j/S-1/T<w_j\le h_j/S$ and $k-1<n$,
+\[
+ \sum_{j=1}^{k-1} w_j > 1-\frac{n}{T}\ge 1-\frac{\delta}{16}\ge\frac{15}{16}.
+\]
+Since $w_j\ge 0$ and $d_j^Tx=x_{p_j}-x_{p_{j+1}}\ge\delta$, we obtain $b^Tx\ge\frac{\delta}{2}\cdot\frac{15}{16}>\delta/3$. For any minimizer $S_*$, its indicator $\chi_*\in\{0,1\}^n$ obeys $\abs{d_j^T\chi_*}\le 1$, so
+\[
+ b^T\chi_* = b_0^T\chi_* + (b-b_0)^T\chi_*
+ \le 0 + \frac{1}{2}\sum_{j=1}^{k-1}\left(\frac{h_j}{S}-w_j\right)\abs{d_j^T\chi_*}
+ < \frac{k-1}{2T} < \frac{n}{2T}\le\frac{\delta}{32}.
+\]
+Finally, $0\le h_j/S\le 1$, so $\lfloor Th_j/S\rfloor\in\{0,\dots,T\}$ is found by binary search testing $aS\le T h_j$ in $\lceil\log_2(T+1)\rceil=O(\log(n/\delta))$ comparisons.
+\end{proof}
+
+Notice that oracle values enter the rest of the algorithm exclusively through the rounded dyadic weights $w_j$ (found via order comparisons of linear combinations of oracle values) and the final reported minimum $c$.
+
+\begin{example}[Scale cancellation and non-mergeable implications]\label{ex:dircut}
+Consider a single directed cut of weight $W=2^{n^2}$ from element $1$ to element $2$ on $V=\{1,\dots,n\}$: $f(S)=W$ if $1\in S$ and $2\notin S$, and $f(S)=0$ otherwise. Whenever $1$ precedes $2$ in the chain order---say at positions $p$ and $p+r$---the excess $h_j$ equals $W$ for the $r$ prefixes separating $1$ from $2$ and $0$ elsewhere. The unrounded cut~\eqref{eq:b0} is $(e_1-e_2)/(2r)$: the weight $W$ cancels completely. When $2$ precedes $1$, all prefix excesses vanish and $S=0$ immediately certifies $\min f=0$. Notice that $\varnothing$, $\{2\}$, and $V$ all minimize $f$, so $1\in S_*\Rightarrow 2\in S_*$ is a valid one-way implication, yet $1$ and $2$ cannot be merged into a single block.
+\end{example}
+
+\section{Local Metric, Hybrid Barrier, and Coordinate-Agreement Merging}\label{sec:metric}
+
+Write the current polytope $K$ as the intersection of $m\ge 2n$ linear inequalities
+\[
+ K = \{y\in\R^n : a_i^T y \le \rho_i \text{ for } 1\le i\le m\},
+\]
+always retaining the $2n$ cube inequalities $\pm e_r^T y\le 1$ ($1\le r\le n$). Every row satisfies $\rho_i>0$ and $\norm{a_i}_1\le 1$. Fix the absolute constants
+\[
+ \lambda\coloneqq \frac{1}{16},\qquad \tau\coloneqq\eta\coloneqq 2^{-16},\qquad B\coloneqq 64m.
+\]
+For any strictly interior point $z\in\intr(K)$, define the slacks, scaled constraint matrix, local metric matrix, and normalized hybrid barrier by
+\begin{equation}\label{eq:barrier}
+\begin{aligned}
+ s_i(z)&\coloneqq \rho_i-a_i^T z,\qquad
+ A(z)_{i,:}\coloneqq \frac{a_i^T}{s_i(z)},\qquad
+ H(z)\coloneqq A(z)^T A(z),\\
+ \Psi(z)&\coloneqq \frac{1}{2}\log\det H(z)-\lambda\sum_{i=1}^m\log\frac{s_i(z)}{\rho_i}.
+\end{aligned}
+\end{equation}
+Because the $2n$ cube rows are always present and $(1-t)^{-2}+(1+t)^{-2}=\frac{2(1+t^2)}{(1-t^2)^2}\ge 2$ for all $\abs{t}<1$, every interior point satisfies $H(z)\succeq 2I$ (and hence $H(z)^{-1}\preceq\frac{1}{2}I$).
+
+\begin{definition}[Certified center]\label{def:center}
+A strictly feasible point $z\in\intr(K)$ is a \emph{certified center} of $K$ if
+\begin{equation}\label{eq:cert}
+ \norm{\nabla\Psi(z)}_{H(z)^{-1}}\le\tau.
+\end{equation}
+\end{definition}
+
+For the initial cube $K=[-1,1]^n$, the origin $z=0$ has $H(0)=2I$ and $\nabla\Psi(0)=0$ by symmetry, so $z=0$ is a certified center. The logarithms in~\eqref{eq:barrier} are used only in the analysis; the gradient, Hessian, and certification test~\eqref{eq:cert} are purely rational functions of $z$.
+
+\begin{lemma}[Barrier derivatives, convexity, and unique minimum]\label{lem:hessian}
+At any $z\in\intr(K)$, suppress the argument $z$ and let $\Pi\coloneqq A H^{-1} A^T$ and $\ell_i\coloneqq \Pi_{ii}$. Then $\Pi$ is a symmetric orthogonal projection of rank $n$ (so $0\le\ell_i\le 1$, $\sum_{i=1}^m\ell_i=n$, and $\sum_{j=1}^m\Pi_{ij}^2=\ell_i$), and for every $v\in\R^n$ with $u\coloneqq Av$,
+\[
+ \nabla\Psi = A^T(\ell+\lambda\one),\qquad
+ v^T\nabla^2\Psi\,v = 3\sum_{i=1}^m \ell_i u_i^2 - 2\sum_{i,j=1}^m \Pi_{ij}^2 u_i u_j + \lambda\norm{u}_2^2.
+\]
+Consequently, $\frac{1}{2}\log\det H(z)$ is convex on $\intr(K)$, the full Hessian obeys
+\begin{equation}\label{eq:hess}
+ \lambda H(z) \preceq \nabla^2\Psi(z) \preceq (5+\lambda) H(z),
+\end{equation}
+and $\Psi$ attains a unique minimum $\Phi\coloneqq\min_{y\in\intr(K)}\Psi(y)$ in $\intr(K)$.
+\end{lemma}
+
+\begin{proof}
+Along the line $z(t)=z+tv$, we have $s_i(z+tv)=s_i(1-t u_i)$, so
+\[
+ H(z+tv)=\sum_{i=1}^m (1-t u_i)^{-2} A_{i,:}^T A_{i,:}.
+\]
+Differentiating at $t=0$ gives $H'=2A^T\diag(u)A$ and $H''=6A^T\diag(u^2)A$ (with $u^2$ taken entrywise). Using $(\log\det H)'=\tr(H^{-1}H')$ and $(H^{-1})'=-H^{-1}H'H^{-1}$, the first two directional derivatives of $\Psi_1(z)=\frac{1}{2}\log\det H(z)$ are
+\[
+ D\Psi_1(z)[v]=\tr(\Pi\diag(u))=\sum_{i=1}^m \ell_i u_i,
+\]
+and
+\[
+ D^2\Psi_1(z)[v,v] = \frac{1}{2}\tr(H^{-1}H'') - \frac{1}{2}\tr(H^{-1}H'H^{-1}H')
+ = 3\sum_{i=1}^m \ell_i u_i^2 - 2\sum_{i,j=1}^m \Pi_{ij}^2 u_i u_j.
+\]
+For the logarithmic term $\Psi_2(z)=-\lambda\sum_i\log(s_i(z)/\rho_i)$, we have $D\Psi_2(z)[v]=\lambda\sum_i u_i$ and $D^2\Psi_2(z)[v,v]=\lambda\norm{u}_2^2$. Adding the two gives the displayed formulas for $\nabla\Psi$ and $v^T\nabla^2\Psi\,v$.
+
+Since $\Pi$ is a symmetric projection, $\sum_j \Pi_{ij}^2=(\Pi^2)_{ii}=\ell_i$. Applying $2\abs{u_i u_j}\le u_i^2+u_j^2$ gives
+\[
+ \left\lvert 2\sum_{i,j=1}^m \Pi_{ij}^2 u_i u_j \right\rvert
+ \le \sum_{i,j=1}^m \Pi_{ij}^2(u_i^2+u_j^2) = 2\sum_{i=1}^m \ell_i u_i^2.
+\]
+Hence $\sum_i\ell_i u_i^2 \le D^2\Psi_1(z)[v,v] \le 5\sum_i\ell_i u_i^2\le 5\norm{u}_2^2$, proving convexity of $\Psi_1$ and~\eqref{eq:hess}.
+
+Because $K\subseteq[-1,1]^n$ is compact, $\log\det H(z)\ge n\log 2$ is bounded below, each slack is bounded above by $\rho_i+\norm{a_i}_1\le\rho_i+1$, and at least one $-\log(s_i(z)/\rho_i)$ diverges to $+\infty$ as $z\to\partial K$. Strict convexity~\eqref{eq:hess} then ensures a unique interior minimizer achieving $\Phi$.
+\end{proof}
+
+\begin{lemma}[Outer Dikin radius and slack floor]\label{lem:outer}
+At any certified center $z\in\intr(K)$, every $y\in K$ satisfies
+\begin{equation}\label{eq:outer}
+ \norm{y-z}_{H(z)} \le B = 64m.
+\end{equation}
+In particular, applying~\eqref{eq:outer} to $y=0\in K$ yields $s_i(z)\ge \rho_i/(1+B)$ for every $1\le i\le m$.
+\end{lemma}
+
+\begin{proof}
+Set $u\coloneqq A(z)(y-z)$ and $t\coloneqq\norm{u}_2=\norm{y-z}_{H(z)}$. Because $y\in K$, every coordinate obeys $u_i=(a_i^Ty-\rho_i+s_i(z))/s_i(z)\le 1$. Writing $u_i^+=\max(u_i,0)\le 1$ and $\abs{u_i}=2u_i^+-u_i$, we obtain
+\[
+ \lambda t \le \lambda\norm{u}_1 \le \sum_{i=1}^m (\ell_i+\lambda)\abs{u_i}
+ = 2\sum_{i=1}^m (\ell_i+\lambda)u_i^+ - \nabla\Psi(z)^T(y-z)
+ \le 2(n+\lambda m)+\tau t,
+\]
+where the last step uses $\sum_i\ell_i=n$ and Cauchy--Schwarz with~\eqref{eq:cert}. Using $2n\le m$ gives $(\lambda-\tau)t\le (1+2\lambda)m$. Since $1+2\lambda=9/8$ and $64(\lambda-\tau)=4-2^{-10}>9/8$, we conclude $t\le 64m=B$. For $y=0$, we have $\abs{a_i^Tz}/s_i(z)=\abs{u_i}\le t\le B$, so $\rho_i=s_i(z)+a_i^Tz\le(1+B)s_i(z)$.
+\end{proof}
+
+\paragraph{Agreement merge rule.}
+At a certified center $z$, for any two current block representatives $p,q$, test the rational inequality
+\begin{equation}\label{eq:merge}
+ (e_p-e_q)^T H(z)^{-1}(e_p-e_q) < \frac{1}{16B^2}.
+\end{equation}
+
+\begin{lemma}[Soundness of agreement merging]\label{lem:merge}
+If~\eqref{eq:merge} holds at a certified center $z$, then $(\chi_*)_p=(\chi_*)_q$ for every minimizer $S_*$ of $f$. Merging the blocks of $p$ and $q$ (retaining either representative) preserves invariants~\ref{inv:origin}--\ref{inv:min} without modifying $K$, $\Psi$, or $z$.
+\end{lemma}
+
+\begin{proof}
+By invariant~\ref{inv:origin}--\ref{inv:min}, both $0$ and $\chi_*$ belong to $K$. \cref{lem:outer} and the triangle inequality give $\norm{\chi_*}_{H(z)}\le\norm{\chi_*-z}_{H(z)}+\norm{0-z}_{H(z)}\le 2B$. By Cauchy--Schwarz and~\eqref{eq:merge},
+\[
+ \abs{(\chi_*)_p-(\chi_*)_q}
+ = \abs{(e_p-e_q)^T\chi_*}
+ \le \norm{e_p-e_q}_{H(z)^{-1}}\,\norm{\chi_*}_{H(z)}
+ < \frac{1}{4B}\cdot 2B = \frac{1}{2}.
+\]
+Because $(\chi_*)_p,(\chi_*)_q\in\{0,1\}$, they must coincide. Merging their blocks therefore preserves~\ref{inv:min}, while $K$ and $z$ are unchanged.
+\end{proof}
+
+In each round, we scan the current representatives in increasing index order, merging each representative into the first retained representative with which it satisfies~\eqref{eq:merge}, or retaining it otherwise. Upon completion, no two surviving representatives satisfy~\eqref{eq:merge}. Note that we never require arbitrary points of $K$ to satisfy block equalities; only the queried subsets and lifted cut coordinates change.
+
+\section{Deterministic Coordinate Separation via a Weighted Binary Tree}\label{sec:sep}
+
+Suppose $k\ge 2$ blocks survive the merge test~\eqref{eq:merge} at a certified center $z\in\intr(K)$. Arbitrary tie-breaking among coordinates of $z$ would provide no quantitative lower bound on consecutive gaps; instead, we deterministically perturb $z$ inside the local ball $\{x:\norm{x-z}_{H(z)}\le\eta\}$ so that all surviving representative coordinates are separated by an explicit inverse polynomial in $n$ and $m$. Define
+\begin{equation}\label{eq:delta}
+ D\coloneqq n^2\cdot 16^{\lceil\log_2 n\rceil+1},\qquad
+ \delta\coloneqq \frac{\eta}{32 n B^2 D^2}.
+\end{equation}
+Notice that for $n\ge 2$ we have $2^{\lceil\log_2 n\rceil}<2n$, hence $D\le 256 n^6$, and $\delta\in(0,1)$.
+
+\begin{proposition}[Deterministic coordinate separation]\label{prop:sep}
+Given $H(z)^{-1}$ at a certified center $z$ and $k\ge 2$ surviving representatives none of whose pairs satisfy~\eqref{eq:merge}, there is a deterministic algorithm using $\Otil(n^2)$ arithmetic operations and comparisons (after $H(z)^{-1}$ is computed) that produces a point $x\in\intr(K)$ satisfying
+\[
+ \norm{x-z}_{H(z)}\le\eta\qquad\text{and}\qquad \abs{x_p-x_q}\ge\delta
+ \quad\text{for all distinct surviving representatives } p,q.
+\]
+\end{proposition}
+
+\begin{proof}
+Construct $n$ leaves $v_i\coloneqq(\eta/n)H(z)^{-1}e_i$ for $1\le i\le n$. Since $H(z)\succeq 2I$, we have $e_i^T H(z)^{-1}e_i\le 1/2<1$, so $\norm{v_i}_{H(z)}\le\eta/n$. For every unordered pair $\{p,q\}$ of distinct surviving representatives, set $d=e_p-e_q$. Because~\eqref{eq:merge} failed,
+\[
+ \abs{d^T v_p}+\abs{d^T v_q} \ge \abs{d^T(v_p-v_q)} = \frac{\eta}{n}\,d^T H(z)^{-1} d \ge \frac{\eta}{16 n B^2}.
+\]
+Assign the pair $\{p,q\}$ to whichever of the two leaves $v_p,v_q$ maximizes $\abs{d^T v_i}$, giving an initial designated projection of magnitude at least $\eta/(32 n B^2)$ and initial weight $w=1$. The total initial weight across all leaves is $\binom{k}{2}<n^2$.
+
+Combine the $n$ leaves in a balanced binary tree of $\lceil\log_2 n\rceil$ levels, pairing consecutive nodes at each level and carrying any unpaired node directly to the next level. Finally, perform one additional root join combining $z$ (left child, carrying no pairs) with the tree root $v$ (right child, carrying all $\binom{k}{2}$ pairs).
+
+\emph{Joining rule.} Suppose a node combines a left vector $l$ and a right vector $r$, carrying disjoint pair sets whose total incoming weight is $W$. If $W=0$, choose $t=1/2$ and output $l+tr$. Otherwise, let $K_0$ be the smallest integer with $2^{K_0}>16W$, and let $G\coloneqq 2^{K_0+1}$. Consider the uniform dyadic grid $t_j=(G+j)/(2G)\in[1/2,1)$ for $0\le j<G$. For each incoming pair $d=e_p-e_q$ of weight $w$, set $a\coloneqq d^T l$, $b'\coloneqq d^T r$, and let $c_d>0$ be its designated projection magnitude in its originating child ($c_d=\abs{a}$ if from $l$, $c_d=\abs{b'}$ if from $r$). At grid point $t$, assign this pair the charge
+\begin{equation}\label{eq:charge}
+ w\left(1+\sum_{h=0}^{K_0-1} 2^h\,\one_{\,\abs{a+t b'}<4^{-h}c_d}\right).
+\end{equation}
+
+We claim that at least one grid point $t_j$ has total charge at most $16W$. Averaging~\eqref{eq:charge} uniformly over the $G$ grid points $t_j$, bound the $h=0$ indicator fraction trivially by $1$. For any $h\ge 1$, if the event $\abs{a+tb'}<4^{-h}c_d$ occurs at any $t\in[1/2,1)$, then $\abs{b'}\ge\frac{3}{4}c_d$: this holds identically if the right child was designated ($c_d=\abs{b'}$), and otherwise follows from the triangle inequality since $t<1$ implies $\abs{b'}>t\abs{b'}\ge\abs{a}-\abs{a+tb'}>(1-1/4)c_d$. Consequently, the set of real $t$ satisfying $\abs{a+tb'}<4^{-h}c_d$ is an open interval of length $2\cdot 4^{-h}c_d/\abs{b'}\le\frac{8}{3}\cdot 4^{-h}$. Because the grid spacing is $1/(2G)$, this interval contains at most $2G(\frac{8}{3}\cdot 4^{-h})+1$ grid points, a fraction at most $\frac{16}{3}\cdot 4^{-h}+1/G<6\cdot 4^{-h}+1/G$. Summing over $h$, the average multiplier of $w$ is bounded by
+\[
+ 1 + 1 + \sum_{h=1}^{K_0-1} 2^h\left(6\cdot 4^{-h}+\frac{1}{G}\right)
+ < 2 + 6\sum_{h=1}^\infty 2^{-h} + \frac{2^{K_0}}{G} = 2 + 6 + \frac{1}{2} < 16.
+\]
+By linearity of expectation, the average total charge is strictly less than $16W$. Choose the smallest index $j\in\{0,\dots,G-1\}$ whose total charge is at most $16W$, output $l+t_j r$, and let each pair's charge become its new weight $w'$.
+
+Because the thresholds $4^{-h}c_d$ decrease strictly with $h$, the active indicators in~\eqref{eq:charge} for a pair form an initial segment $0,1,\dots,j'-1$ of some length $j'\in\{0,\dots,K_0\}$. We cannot have $j'=K_0$: since $w\ge 1$ inductively, $j'=K_0$ would make $w'=w(1+\sum_{h=0}^{K_0-1}2^h)=w2^{K_0}>16W$, contradicting total charge at most $16W$. Hence $j'\le K_0-1$, so the updated weight is $w'=w(1+\sum_{h=0}^{j'-1}2^h)=2^{j'}w$, and the failure of indicator $h=j'$ yields
+\[
+ \abs{a+t_j b'} \ge 4^{-j'} c_d = c_d\left(\frac{w}{w'}\right)^2.
+\]
+In particular, $\abs{a+t_j b'}>0$, preserving the invariant $c_d>0$ at the next level.
+
+Multiplying the ratio $\abs{d^T v_{\mathrm{parent}}}/\abs{d^T v_{\mathrm{child}}}\ge (w_{\mathrm{child}}/w_{\mathrm{parent}})^2$ along the path from the designated leaf of $\{p,q\}$ to the final output $x$ telescopes to
+\[
+ \abs{x_p-x_q} = \abs{d^T x} \ge \frac{\eta}{32 n B^2}\cdot\frac{1}{w_{\mathrm{final}}^2}.
+\]
+Each of the $\lceil\log_2 n\rceil+1$ levels multiplies the total weight by at most $16$, so every individual weight obeys $w_{\mathrm{final}}\le W_{\mathrm{final}}\le \binom{k}{2}16^{\lceil\log_2 n\rceil+1}<D$, yielding $\abs{x_p-x_q}\ge\delta$.
+
+For the norm bound, because every join forms $l+tr$ with $t\in[1/2,1)$, the final point has the form $x=z+\sum_{i=1}^n \beta_i v_i$ with $\beta_i\in(0,1)$ for all $i$. By the triangle inequality, $\norm{x-z}_{H(z)}\le\sum_{i=1}^n\norm{v_i}_{H(z)}\le\eta$. Since every relative slack change obeys $\abs{a_i^T(x-z)}/s_i(z)\le\norm{x-z}_{H(z)}\le\eta<1$, the point $x$ is strictly feasible ($x\in\intr(K)$).
+
+\emph{Efficient deterministic implementation.} For each pair and level $0\le h<K_0$ in~\eqref{eq:charge}, the set of grid indices $j\in\{0,\dots,G-1\}$ satisfying $\abs{a+t_j b'}<4^{-h}c_d$ is an integer interval $[\mathrm{lo},\mathrm{hi})$ (possibly empty or $[0,G)$). If $b'=0$, this interval is determined in $O(1)$ operations by testing $\abs{a}<4^{-h}c_d$. If $b'\ne 0$, solving $a+\frac{G+j}{2G}b'=\pm 4^{-h}c_d$ by rational division gives the two real endpoints $j_{\pm}\in\R$, and locating the integer endpoints $\mathrm{lo}=\max(0,\lfloor j_-\rfloor+1)$ and $\mathrm{hi}=\min(G,\lceil j_+\rceil)$ via binary search over integers in $[0,G]$ (preserving strict inequalities) requires only rational division and $O(\log G)=O(\log n)$ arithmetic operations and comparisons per $(\text{pair},h)$, without assuming a primitive floor instruction in the real-arithmetic model.
+
+We then sort the sweep events (adding $2^h w$ at $\mathrm{lo}$ and subtracting $2^h w$ at $\mathrm{hi}$) and scan in increasing index order until the cumulative charge drops to at most $16W$. Across the entire tree there are $O(\log n)$ levels, each pair appears at most once per level, and $K_0=O(\log D)=O(\log n)$. Thus there are $O(n^2\log^2 n)$ intervals in total; computing endpoints takes $O(n^2\log^3 n)$ operations, sorting the events takes $O(n^2\log^3 n)$ operations, and all vector combinations $l+t_j r$ across the $n$ tree nodes cost $O(n^2)$ operations, for $\Otil(n^2)$ total work.
+\end{proof}
+
+\section{Barrier Potential Progress}\label{sec:progress}
+
+Let $z\in\intr(K)$ be a certified center with metric $H=H(z)$, let $x\in\intr(K)$ be the separated query point of \cref{prop:sep} with margin $\delta$, and suppose the prefix batch of \cref{sec:round} produces $S>0$ and the short rational cut vector $b$ of \cref{lem:cut}. Define $\sigma\coloneqq\norm{b}_{H^{-1}}=(b^T H^{-1} b)^{1/2}$.
+
+\begin{lemma}[Normalized cut width and dyadic offset]\label{lem:offset}
+We have
+\begin{equation}\label{eq:sigma}
+ \frac{\delta}{3(B+\eta)} \le \sigma \le 1.
+\end{equation}
+Let $J$ be the smallest power of two at least $16(B+1)/\delta$, let $j\in\{0,\dots,4J\}$ be the least integer satisfying $(j/J)^2\ge 16\sigma^2$ (found by binary search), and set $u\coloneqq j/J$. Inserting the single linear inequality
+\begin{equation}\label{eq:insert}
+ b^T y \le \rho\coloneqq b^T z + u,
+\end{equation}
+we have $r\coloneqq \sigma/u\in[1/5,1/4]$, $\rho\ge\delta/3$, $\rho/u\ge 1-\eta r$, and $\rho\le 6$. Moreover, $K_+\coloneqq K\cap\{y:b^Ty\le\rho\}$ preserves invariants~\ref{inv:origin}--\ref{inv:min}, and $z$ remains strictly feasible for $K_+$ with new slack $u$.
+\end{lemma}
+
+\begin{proof}
+Because $H\succeq 2I$ and $\norm{b}_1\le 1$, we have $\sigma^2=b^TH^{-1}b\le\frac{1}{2}\norm{b}_2^2\le\frac{1}{2}<1$. Conversely, by~\eqref{eq:cut},~\eqref{eq:outer}, and $\norm{x-z}_H\le\eta$,
+\[
+ \frac{\delta}{3}\le b^T x = b^T(x-z)+b^T(z-0)
+ \le \sigma\big(\norm{x-z}_H+\norm{z}_H\big)\le\sigma(\eta+B),
+\]
+proving~\eqref{eq:sigma}. By choice of $J$, the grid step satisfies $1/J\le\delta/(16(B+1))<\sigma$. Since $4\sigma\le 4$, the binary search on $\{0,\dots,4J\}$ finds $u=j/J\in[4\sigma,4\sigma+1/J)\subseteq[4\sigma,5\sigma]$, so $r=\sigma/u\in[1/5,1/4]$.
+
+Next, $b^Tz=b^Tx-b^T(x-z)\ge\delta/3-\eta\sigma$, whence $\rho=b^Tz+u\ge\delta/3+(4-\eta)\sigma>\delta/3$ and $\rho/u=1+(b^Tz)/u\ge 1-\eta\sigma/u=1-\eta r$. Since $z\in(-1,1)^n$ and $\norm{b}_1\le 1$, we have $\abs{b^Tz}<1$, so $\rho<1+5\sigma\le 6$. For every minimizer $S_*$, \eqref{eq:cut} gives $b^T\chi_*\le\delta/32<\delta/3\le\rho$, and $b^T 0=0<\rho$, preserving~\ref{inv:origin}--\ref{inv:min}.
+\end{proof}
+
+Subscripts $+$ denote quantities associated with the updated polytope $K_+$ (which has $m'=m+1$ rows). We now prove from scratch that inserting~\eqref{eq:insert} increases the minimum of the hybrid barrier by at least $1/1024$.
+
+For any $y\in\intr(K_+)$, set $v\coloneqq y-z$, $p\coloneqq A(z)v$, $t\coloneqq\norm{p}_2=\norm{y-z}_H$, and $q\coloneqq\max(0,\max_{1\le i\le m}p_i)\in[0,1)$. Define the auxiliary scalar functions
+\[
+ \phi(s)\coloneqq -\log(1-s)-s\quad(s<1),\qquad L(t)\coloneqq t-\log(1+t)\quad(t\ge 0).
+\]
+
+\begin{lemma}[Lower bound on the old barrier]\label{lem:oldbar}
+For every $y\in\intr(K)$ at a certified center $z$,
+\begin{equation}\label{eq:oldbar}
+ \Psi(y)-\Psi(z)\ge -\tau t+\lambda\sum_{i=1}^m \phi(p_i)
+\end{equation}
+and
+\begin{equation}\label{eq:phisum}
+ \sum_{i=1}^m \phi(p_i) \ge L(t)+\frac{q^3}{3}+\frac{q^4}{4}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write $\Psi=\Psi_1+\Psi_2$ as in the proof of \cref{lem:hessian}. Convexity of $\Psi_1$ gives $\Psi_1(y)-\Psi_1(z)\ge\nabla\Psi_1(z)^T v$. For the log-slack part, $s_i(y)/s_i(z)=1-p_i$ yields the exact identity
+\[
+ \Psi_2(y)-\Psi_2(z)=-\lambda\sum_{i=1}^m\log(1-p_i)
+ =\lambda\sum_{i=1}^m p_i+\lambda\sum_{i=1}^m\phi(p_i)
+ =\nabla\Psi_2(z)^T v+\lambda\sum_{i=1}^m\phi(p_i).
+\]
+Adding these relations and bounding $\nabla\Psi(z)^T v\ge -\norm{\nabla\Psi(z)}_{H^{-1}}\norm{v}_H\ge -\tau t$ proves~\eqref{eq:oldbar}.
+
+For~\eqref{eq:phisum}, observe that for $a\ge 0$, $L'(a)=a/(1+a)$ gives the integral representation
+\[
+ \phi(-a)=L(a)=\int_0^a\frac{x}{1+x}\,dx = a^2\int_0^1\frac{s}{1+as}\,ds.
+\]
+If $p_i\le 0$, then $a=-p_i\in[0,t]$, so $\phi(p_i)\ge p_i^2\int_0^1\frac{s}{1+ts}\,ds$. If $0\le p_i<1$, expanding the Maclaurin series $\phi(p_i)=\sum_{r=2}^\infty p_i^r/r$ gives $\phi(p_i)\ge\frac{1}{2}p_i^2+\frac{1}{3}p_i^3+\frac{1}{4}p_i^4\ge p_i^2\int_0^1\frac{s}{1+ts}\,ds+\frac{1}{3}p_i^3+\frac{1}{4}p_i^4$, since $\frac{1}{2}=\int_0^1 s\,ds$. Summing over $i=1,\dots,m$, using $\sum_{i=1}^m p_i^2=t^2$, and retaining the cubic and quartic surplus at an index achieving $q$ (when $q>0$, or trivially when $q=0$) yields~\eqref{eq:phisum}, including at $t=0$.
+\end{proof}
+
+\begin{lemma}[Contribution of the new row]\label{lem:newrow}
+Let $s_+(y)\coloneqq\rho-b^Ty$ be the slack of the new constraint~\eqref{eq:insert}. For every $y\in\intr(K_+)$,
+\begin{equation}\label{eq:newrow}
+ \Psi_+(y)-\Psi(y)
+ = \frac{1}{2}\log\!\left(1+\frac{b^T H(y)^{-1} b}{s_+(y)^2}\right)+\lambda\log\frac{\rho}{s_+(y)}
+ \ge \frac{1}{2}\log\!\left(1+\frac{r^2(1-q)^2}{(1+rt)^2}\right)-\lambda r t-2\lambda\eta r.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $H_+(y)=H(y)+\frac{1}{s_+(y)^2}bb^T$, conjugating by $H(y)^{-1/2}$ transforms $H_+(y)$ into $I+\tilde b\tilde b^T$ with $\tilde b=s_+(y)^{-1}H(y)^{-1/2}b$, whose determinant is $1+\norm{\tilde b}_2^2=1+b^TH(y)^{-1}b/s_+(y)^2$. This establishes the identity in~\eqref{eq:newrow}.
+
+For every old row $1\le i\le m$, $s_i(y)=(1-p_i)s_i(z)\ge(1-q)s_i(z)$, whence $H(y)\preceq(1-q)^{-2}H(z)$ and therefore $b^TH(y)^{-1}b\ge(1-q)^2 b^TH(z)^{-1}b=(1-q)^2\sigma^2$. Meanwhile, Cauchy--Schwarz gives $s_+(y)=u-b^Tv\le u+\sigma t=u(1+rt)$. Thus
+\[
+ \frac{b^TH(y)^{-1}b}{s_+(y)^2}\ge\frac{\sigma^2(1-q)^2}{u^2(1+rt)^2}=\frac{r^2(1-q)^2}{(1+rt)^2}.
+\]
+For the logarithmic term, \cref{lem:offset} gives $\rho/u\ge 1-\eta r$, so
+\[
+ \log\frac{\rho}{s_+(y)}=\log\frac{\rho}{u}-\log\frac{s_+(y)}{u}\ge\log(1-\eta r)-\log(1+rt)\ge -2\eta r-rt,
+\]
+using $\log(1-x)\ge -2x$ for $x\in[0,1/2]$ (here $\eta r\le 2^{-18}$) and $\log(1+x)\le x$ for $x\ge 0$.
+\end{proof}
+
+\begin{proposition}[Constant barrier potential progress]\label{prop:progress}
+After inserting the row~\eqref{eq:insert} at a certified center $z$, the minimum $\Phi_+$ of $\Psi_+$ over $\intr(K_+)$ satisfies
+\begin{equation}\label{eq:progress}
+ \Phi_+ \ge \Psi(z) + \frac{1}{1024} \ge \Phi + \frac{1}{1024}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Combining~\eqref{eq:oldbar},~\eqref{eq:phisum}, and~\eqref{eq:newrow}, and using $r\le 1/4$ in the linear terms $-\lambda rt\ge -\frac{\lambda}{4}t$ and $-2\lambda\eta r\ge -\lambda\eta/2$, every $y\in\intr(K_+)$ satisfies
+\begin{equation}\label{eq:comb}
+ \Psi_+(y)-\Psi(z)
+ \ge \lambda\!\left(\frac{3}{4}t-\log(1+t)+\frac{q^3}{3}+\frac{q^4}{4}\right)
+ -\tau t-\frac{\lambda\eta}{2}
+ +\frac{1}{2}\log\!\left(1+\left(\frac{r(1-q)}{1+rt}\right)^2\right).
+\end{equation}
+We verify that the right-hand side of~\eqref{eq:comb} is at least $1/1024$ in three exhaustive cases, using only elementary inequalities verified in exact rational arithmetic (note that $\sum_{k=0}^4 x^k/k!<e^x$ at $x=7/10$ and $x=288/1000$ gives $\log 2<7/10$ and $\log(4/3)<288/1000$):
+\begin{itemize}[leftmargin=1.8em]
+\item \emph{Case 1: $t\ge 1$.} Differentiating $g_1(t)=\lambda(\frac{3}{4}t-\log(1+t))-\tau t$ gives $g_1'(t)=\lambda(\frac{3}{4}-\frac{1}{1+t})-\tau\ge\frac{\lambda}{4}-\tau>0$ for $t\ge 1$. Dropping the nonnegative $q$-powers and log-determinant term, the right-hand side of~\eqref{eq:comb} is at least
+\[
+ g_1(1)-\frac{\lambda\eta}{2}
+ > \lambda\left(\frac{3}{4}-\frac{7}{10}\right)-\tau-\frac{\lambda\eta}{2}
+ = \frac{1}{320}-2^{-16}-2^{-21}>\frac{1}{1024}.
+\]
+\item \emph{Case 2: $0\le t\le 1$ and $q\ge 1/2$.} On $t\ge 0$, the function $\frac{3}{4}t-\log(1+t)$ attains its unique minimum at $t=1/3$, where $\frac{1}{4}-\log(4/3)>-38/1000$. Since $q\ge 1/2$, we have $q^3/3+q^4/4\ge 1/24+1/64$, and dropping the nonnegative final logarithm gives
+\[
+ \Psi_+(y)-\Psi(z)
+ > \lambda\left(-\frac{38}{1000}+\frac{1}{24}+\frac{1}{64}\right)-\tau-\frac{\lambda\eta}{2}
+ > \frac{1}{1024}.
+\]
+\item \emph{Case 3: $0\le t\le 1$ and $0\le q\le 1/2$.} For every $t\ge 0$, the map $r\mapsto r/(1+rt)$ has derivative $1/(1+rt)^2>0$, hence is strictly increasing in $r$; simultaneously $r(1-q)/(1+rt)$ is decreasing in $t$ and in $q$. Over $(r,t,q)\in[1/5,1/4]\times[0,1]\times[0,1/2]$, the fraction $r(1-q)/(1+rt)$ therefore attains its exact minimum at $(r,t,q)=(1/5,1,1/2)$, where it equals $\frac{(1/5)(1/2)}{1+1/5}=\frac{1}{12}$. Using $\log(1+s)\ge s/(1+s)$ for $s\ge 0$ at $s=1/144$, the last term in~\eqref{eq:comb} is at least $\frac{1}{2}\cdot\frac{1/144}{145/144}=\frac{1}{290}$. Combining with the bound $\frac{3}{4}t-\log(1+t)>-38/1000$ yields
+\[
+ \Psi_+(y)-\Psi(z)
+ > \frac{1}{290}-\frac{38\lambda}{1000}-\tau-\frac{\lambda\eta}{2}
+ > \frac{1}{1024}.
+\]
+\end{itemize}
+Taking the infimum over all $y\in\intr(K_+)$ establishes~\eqref{eq:progress}.
+\end{proof}
+
+\section{Rational Recentering via Bounded-Step Descent}\label{sec:recenter}
+
+To restore certification~\eqref{eq:cert} on the updated body $K_+$ without logarithms, roots, or oracle evaluations, we initialize at the old certified center $z\in\intr(K_+)$ and run a bounded number of dyadic-rounded local gradient steps. Let $m'\coloneqq m+1$ and let $\rho_{\min}\coloneqq\min_{1\le i\le m'}\rho_i$ be the smallest right-hand side of $K_+$.
+
+\begin{lemma}[Sublevel-set localization and slack lower bound]\label{lem:sublevel}
+For every point $y\in\intr(K_+)$,
+\begin{equation}\label{eq:sublevel}
+ \Psi_+(y)-\Psi_+(z)
+ \ge -\tau t+\lambda\sum_{i=1}^m\phi(p_i)-\frac{1}{32}-\lambda r t
+ \ge \lambda\left[\left(\frac{3}{4}-\frac{\tau}{\lambda}\right)t-\log(1+t)-\frac{1}{2}\right].
+\end{equation}
+Consequently, the initial barrier gap obeys $\Psi_+(z)-\Phi_+<\lambda=1/16$ (in particular, $<1$), and every point $y$ in the sublevel set $\{y\in\intr(K_+):\Psi_+(y)\le\Psi_+(z)\}$ satisfies $t=\norm{y-z}_{H(z)}<3$ and has every slack bounded below by
+\begin{equation}\label{eq:smin}
+ s_{\min}\coloneqq \frac{\rho_{\min}}{32(1+B)}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+At $z$, the rank-one determinant increment equals $\frac{1}{2}\log(1+r^2)\le\frac{1}{2}r^2\le\frac{1}{32}=\frac{\lambda}{2}$, while at $y$ the corresponding increment is nonnegative. Subtracting the identity in~\eqref{eq:newrow} at $z$ from that at $y$ cancels $\rho$:
+\[
+ (\Psi_+(y)-\Psi(y))-(\Psi_+(z)-\Psi(z))
+ \ge -\frac{1}{32}+\lambda\log\frac{u}{s_+(y)}
+ \ge -\frac{1}{32}-\lambda r t,
+\]
+since $s_+(y)\le u(1+rt)$ implies $\log(u/s_+(y))\ge -\log(1+rt)\ge -rt$. Adding~\eqref{eq:oldbar} yields the first inequality in~\eqref{eq:sublevel}, and applying~\eqref{eq:phisum} together with $r\le 1/4$ yields the second.
+
+Because $\log(1+t)\le\frac{1}{2}t+\frac{1}{2}$ for all $t\ge 0$ (equality at $t=1$), the bracketed expression in~\eqref{eq:sublevel} satisfies
+\[
+ \left(\frac{3}{4}-\frac{\tau}{\lambda}\right)t-\log(1+t)-\frac{1}{2}
+ \ge \left(\frac{1}{4}-\frac{\tau}{\lambda}\right)t-1 > -1
+\]
+for all $t\ge 0$ (strict at $t=0$, where the bracket equals $-1/2$, and for $t>0$, since $\frac{1}{4}-\frac{\tau}{\lambda}>0$). Multiplying by $\lambda=1/16$ yields $\Psi_+(y)-\Psi_+(z)>-1/16$ everywhere on $\intr(K_+)$, so $\Psi_+(z)-\Phi_+<1/16$.
+
+At $t=3$, since $\log 4=2\log 2<14/10$, we have $3(\frac{3}{4}-\frac{\tau}{\lambda})-\log 4-\frac{1}{2}>0$, and for $t\ge 3$ the derivative $(\frac{3}{4}-\frac{\tau}{\lambda})-\frac{1}{1+t}\ge\frac{1}{2}-\frac{\tau}{\lambda}>0$; hence the right-hand side of~\eqref{eq:sublevel} is strictly positive for all $t\ge 3$. Therefore every $y$ with $\Psi_+(y)\le\Psi_+(z)$ has $t<3$.
+
+Substituting $\Psi_+(y)\le\Psi_+(z)$ and $t<3$ into the first inequality of~\eqref{eq:sublevel} and dividing by $\lambda$ gives
+\[
+ \sum_{i=1}^m\phi(p_i) < \frac{3\tau}{\lambda}+\frac{1}{2}+\frac{3}{4} < 2.
+\]
+Each term $\phi(p_i)\ge 0$, so $-\log(1-p_i)=\phi(p_i)+p_i<2+1=3$, giving $1-p_i>e^{-3}>1/32$. By \cref{lem:outer}, every old slack at $y$ satisfies $s_i(y)=(1-p_i)s_i(z)>\frac{\rho_i}{32(1+B)}\ge s_{\min}$. For the new row, $t<3$ yields $s_+(y)=u-b^Tv\ge u(1-rt)>u/4$, while $\rho=b^Tz+u\le B\sigma+u\le(1+B)u$ by~\eqref{eq:outer}, so $s_+(y)>\frac{\rho}{4(1+B)}>s_{\min}$.
+\end{proof}
+
+\paragraph{Bounded-step rational descent.}
+Set the center grid denominator $N$ to be the least power of two satisfying
+\[
+ N \ge \frac{2^{16}(1+B)(m')^2}{\tau\rho_{\min}}.
+\]
+Starting from $y^{(0)}=z$, at iterate $y\in\intr(K_+)$ let $M\coloneqq H_+(y)$, $g\coloneqq\nabla\Psi_+(y)$, and $a\coloneqq\norm{g}_{M^{-1}}=(g^TM^{-1}g)^{1/2}$. If $a^2\le\tau^2$, halt and return $y$. Otherwise, let $U$ be the smallest power of two satisfying $U\ge\max(1,a)$ (found by squaring and comparing $U^2\ge a^2$; note that $a^2=(\ell+\lambda\one)^T\Pi_+(\ell+\lambda\one)\le(1+\lambda)^2 m'$ since $\Pi_+$ is a projection, so $U=O(\sqrt{m'})$). Define the unrounded local gradient step
+\[
+ d\coloneqq -\frac{1}{16 U} M^{-1}g,\qquad d_0\coloneqq \norm{d}_M = \frac{a}{16 U},
+\]
+and obtain the next iterate $y^{\mathrm{next}}=y+d+e$ by rounding each coordinate of $y+d$ down to the nearest integer multiple of $1/N$.
+
+\begin{proposition}[Rational recentering in $O(1)$ steps]\label{prop:recenter}
+Every iterate of bounded-step rational descent stays strictly feasible in the sublevel set $\{y:\Psi_+(y)\le\Psi_+(z)\}$ and decreases $\Psi_+$ by at least $\tau^2/64$. Consequently, the procedure terminates with a certified dyadic center for $K_+$ in fewer than $4/\tau^2+1$ (and hence fewer than $64/\tau^2+1$) iterations, using zero oracle queries, logarithms, or square roots.
+\end{proposition}
+
+\begin{proof}
+Induct on the iteration index, assuming $y$ is in the sublevel set and satisfies $a>\tau$. If $a\le 1$, then $U=1$ and $d_0=a/16\in(\tau/16,1/16]$; if $a>1$, then $U<2a$ and $d_0=a/(16U)\in(1/32,1/16]$. In both cases, $\tau/32\le d_0\le 1/16$ and $d_0\le a/16$.
+
+Since every coordinate of the rounding error $e$ satisfies $\abs{e_r}<1/N$ and every row of $K_+$ obeys $\norm{a_i}_1\le 1$, \cref{lem:sublevel} gives $\abs{a_i^T e}/s_i(y)\le 1/(Ns_{\min})$ for all $1\le i\le m'$. Therefore
+\[
+ \norm{e}_M \le \frac{\sqrt{m'}}{N s_{\min}}
+ = \frac{32(1+B)\sqrt{m'}}{N\rho_{\min}}
+ \le \frac{32\tau}{2^{16}(m')^{3/2}}
+ < \frac{\tau}{512} \le \frac{d_0}{16}.
+\]
+Along the segment $y(\theta)=y+\theta(d+e)$ ($\theta\in[0,1]$), we have $\norm{\theta(d+e)}_M\le\frac{17}{16}d_0\le\frac{17}{256}<\frac{1}{8}$. Thus every relative slack change along the segment is strictly less than $1/8$, keeping the entire segment strictly feasible in $\intr(K_+)$ with every slack at least $7/8$ of its value at $y$. It follows that $H_+(y(\theta))\preceq(8/7)^2 M$, so~\eqref{eq:hess} yields
+\[
+ \nabla^2\Psi_+(y(\theta)) \preceq (5+\lambda)\left(\frac{8}{7}\right)^2 M = \frac{324}{49}M \preceq 8M.
+\]
+By Taylor's theorem with integral remainder, using $g^T d=-a d_0$, $g^T e\le a\norm{e}_M\le a d_0/16$, and $d_0^2\le a d_0/16$,
+\[
+ \Psi_+(y+d+e)-\Psi_+(y)
+ \le -a d_0 + \frac{a d_0}{16} + 4\left(\frac{17}{16}d_0\right)^2
+ \le a d_0\left(-\frac{15}{16}+\frac{289}{1024}\right)
+ \le -\frac{1}{2}a d_0
+ \le -\frac{\tau^2}{64}.
+\]
+This preserves membership in the sublevel set and proves by induction that the number of non-halting steps is strictly less than $(\Psi_+(z)-\Phi_+)/(\tau^2/64)<(1/16)/(\tau^2/64)=4/\tau^2$ (and a fortiori $<64/\tau^2$).
+\end{proof}
+
+\begin{remark}[Constant transparency]\label{rem:const}
+The absolute constant $4/\tau^2+1$ (or $64/\tau^2+1$ using the looser initial-gap bound $<1$) is intentionally conservative: fixed-step gradient descent was chosen solely to make the proof of \cref{prop:recenter} completely elementary and Newton-free. In practice, \cref{sec:shortcut} describes an optional, identically certified damped-Newton branch that typically recenters in a handful of iterations (capped at $12$ or $48$ steps) while falling back to \cref{prop:recenter} whenever any proposal fails exact certification, leaving all worst-case guarantees unchanged.
+\end{remark}
+
+\section{Termination and Terminal Birkhoff Decoding of All Minimizers}\label{sec:term}
+
+We now assemble the complete algorithm and establish both its $O(n\log(n+2))$ round bound and its terminal parallel decoder for the entire minimizing lattice.
+
+\paragraph{Complete execution order.}
+\begin{enumerate}[leftmargin=2em,itemsep=0.25em]
+\item If $n=0$, query $\varnothing$ in one batch and return $f(\varnothing)$, $\varnothing$, and the empty rule set. Otherwise initialize $K=[-1,1]^n$, $z=0$, and singleton blocks $\mathcal{B}=\{\{i\}:i\in V\}$.
+\item At the certified center $z\in\intr(K)$, compute $H(z)^{-1}$ and perform the agreement merges~\eqref{eq:merge}.
+\item If $k=\abs{\mathcal{B}}=1$, query $\varnothing$ and $V$ in one batch, set $c=\min\{f(\varnothing),f(V)\}$, and jump to Step~5. Otherwise run the weighted binary-tree separation of \cref{prop:sep} to obtain $x\in\intr(K)$ with pairwise representative gaps at least $\delta$, and sort the $k$ blocks by decreasing representative coordinate of $x$.
+\item Query all $k+1$ prefixes $P_0,\dots,P_k$ in one parallel batch and compute $c$, $h_j$, and $S=\sum_{j=1}^{k-1}h_j$. If $S=0$, proceed to Step~5. Otherwise form the short cut $b$ (\cref{lem:cut}), insert~\eqref{eq:insert} (\cref{lem:offset}), restore certification~\eqref{eq:cert} via \cref{prop:recenter}, and return to Step~2.
+\item Return $c$ and any prefix $P_j$ with $F(P_j)=c$. To recover all minimizers, run the terminal Birkhoff decoder below.
+\end{enumerate}
+
+\begin{theorem}[Round and query bound for the localization phase]\label{thm:rounds}
+For $n\ge 2$, the localization loop performs $k'=O(n\log(n+2))$ cut insertions before terminating with $S=0$. Consequently, it uses $k'+1=O(n\log(n+2))$ adaptive oracle rounds, width at most $n+1$, and $O(n^2\log(n+2))$ value queries.
+\end{theorem}
+
+\begin{proof}
+Consider any prefix of the run containing $k'$ insertions, so the polytope has $m=2n+k'$ rows. Because $\delta(n,m)$ in~\eqref{eq:delta} is decreasing in $m$, every row inserted so far (whether by \cref{lem:offset} with $\rho\ge\delta/3$, or by an optional certified shortcut of \cref{sec:shortcut} with $\rho\ge\delta/4$) and every cube row (with $\rho=1$) satisfies $\rho_i\ge\delta(n,m)/4$.
+
+At the origin $y=0$, every slack equals $\rho_i$, so all normalized logarithmic terms in~\eqref{eq:barrier} vanish and $\Psi(0)=\frac{1}{2}\log\det H(0)$. Since $\norm{a_i}_2^2\le\norm{a_i}_1^2\le 1$, we have $\tr H(0)=\sum_{i=1}^m\norm{a_i}_2^2/\rho_i^2\le 16m/\delta(n,m)^2$. By the arithmetic--geometric mean inequality applied to the $n$ positive eigenvalues of $H(0)$, $\det H(0)\le(\tr H(0)/n)^n$. Meanwhile, the initial cube satisfies $\Phi_0=\Psi_0(0)=\frac{n}{2}\log 2$, and every insertion increases $\Phi$ by at least $1/1024$ by \cref{prop:progress}. Therefore
+\begin{equation}\label{eq:potential}
+ \frac{n}{2}\log 2 + \frac{k'}{1024}
+ \le \Phi \le \Psi(0)
+ \le \frac{n}{2}\log\!\left(\frac{16m}{n\,\delta(n,m)^2}\right).
+\end{equation}
+From~\eqref{eq:delta}, $B=64m$, and $D\le 256 n^6$, we have $1/\delta(n,m)=O(n^{13}m^2)$, so $16m/(n\delta(n,m)^2)\le C_0 n^{25}m^5$ for an absolute constant $C_0$. Dividing~\eqref{eq:potential} by $n$ and setting $u'\coloneqq k'/n$ (so $m=n(2+u')$) yields
+\[
+ u' \le C'\big[\log(n+2)+\log(3+u')\big]
+\]
+for an absolute constant $C'>0$. Because $v\mapsto\log(3+v)-v/(2C')$ is bounded above on $[0,\infty)$ by a constant depending only on $C'$ (as seen by differentiating), we obtain $u'/2\le C'\log(n+2)+O(1)$, i.e., $k'=O(n\log(n+2))$. Since each insertion consumes one batch and termination consumes one final batch, the localization phase uses $k'+1=O(n\log(n+2))$ batches of width at most $n+1$.
+\end{proof}
+
+\subsection{Terminal Birkhoff Decoding in at Most \texorpdfstring{$k-1$}{k-1} Additional Batches}\label{sec:decode}
+
+Rather than performing independent pinned minimization runs, we extract the complete lattice of all minimizers directly from the single terminal chain in at most $k-1\le n-1$ additional parallel rounds of width at most $k-1\le n-1$.
+
+Relabel the $k$ terminal blocks as $1,2,\dots,k$ in the order of the terminal chain $P_0\subset P_1\subset\dots\subset P_k$, where $P_j=\{1,\dots,j\}$. Because $S=0$, \cref{lem:greedy} ensures $h\ge 0$ everywhere on $2^{\{1,\dots,k\}}$ and $h(P_j)=0$ for every $0\le j\le k$. Let $\mathcal{Z}\coloneqq\{X\subseteq\{1,\dots,k\}:h(X)=0\}$ be the family of zero sets of $h$. By submodularity and nonnegativity of $h$, if $X,Y\in\mathcal{Z}$ then $0\le h(X\cup Y)+h(X\cap Y)\le h(X)+h(Y)=0$, so $\mathcal{Z}$ is a ring family (closed under union and intersection) containing $\varnothing$ and $\{1,\dots,k\}$. For each $i\in\{1,\dots,k\}$, define the unique minimal zero set containing $i$:
+\[
+ D_i \coloneqq \bigcap\{X\in\mathcal{Z} : i\in X\}.
+\]
+Since $P_i\in\mathcal{Z}$ contains $i$, the set $D_i$ belongs to $\mathcal{Z}$ and satisfies $i\in D_i\subseteq P_i=\{1,\dots,i\}$.
+
+\paragraph{Decoder.}
+Initialize $R_i\coloneqq\{i\}$ for each $1\le i\le k$. For $j=k-1,k-2,\dots,1$ (in decreasing order), issue one parallel batch of size $k-j\le k-1$ querying
+\[
+ F(P_{j-1}\cup R_i)\qquad\text{for all } i\in\{j+1,\dots,k\}.
+\]
+For each $i>j$, insert $j$ into $R_i$ if and only if $F(P_{j-1}\cup R_i)>c$. After the loop finishes (no batches are needed if $k=1$), restore the original endpoint values of $F$:
+\begin{itemize}[leftmargin=1.8em]
+\item if $F(\varnothing)>c$, impose the forced-in constraint $1\in X$;
+\item if $F(P_k)>c$, impose the forced-out constraint $k\notin X$.
+\end{itemize}
+Finally, expand every block $C_r\subseteq V$ back to the ground set $V$: set the forced-in set $L\coloneqq C_1$ if $F(\varnothing)>c$ (else $\varnothing$), set the allowed set $U\coloneqq V\setminus C_k$ if $F(P_k)>c$ (else $V$), and for each $u\in C_i$ record the implication set $\mathrm{Req}(u)\coloneqq\bigcup_{r\in D_i} C_r$ (encoding $u\in S\Rightarrow \mathrm{Req}(u)\subseteq S$).
+
+\begin{proposition}[Exactness and complexity of the terminal Birkhoff decoder]\label{prop:decode}
+The decoder uses exactly $k-1\le n-1$ additional adaptive rounds, batch width at most $k-1\le n-1$, and $\binom{k}{2}\le\binom{n}{2}$ additional value queries. A subset $S\subseteq V$ minimizes $f$ if and only if
+\[
+ L\subseteq S\subseteq U \qquad\text{and}\qquad \mathrm{Req}(u)\subseteq S \quad\text{for all } u\in S.
+\]
+\end{proposition}
+
+\begin{proof}
+We first prove by downward induction on $j=k-1,\dots,1$ that immediately before processing round $j$, every $i>j$ satisfies $R_i=D_i\cap\{j+1,\dots,k\}$. When $i$ first enters the active range (at $j=i-1$), $R_i=\{i\}=D_i\cap\{i,\dots,k\}$ because $i\in D_i\subseteq P_i$.
+
+In round $j$, for each $i>j$, let $Q_{i,j}\coloneqq P_{j-1}\cup R_i$. Since $i\in R_i$ while $j\notin P_{j-1}$ and $j\notin R_i\subseteq\{j+1,\dots,k\}$, the block subset $Q_{i,j}$ is proper and nonempty, so $h(Q_{i,j})=F(Q_{i,j})-c$.
+\begin{itemize}[leftmargin=1.8em]
+\item If $j\notin D_i$, then $D_i\subseteq\{1,\dots,i\}\setminus\{j\}$ implies $D_i\subseteq P_{j-1}\cup(D_i\cap\{j+1,\dots,k\})=Q_{i,j}$, so $Q_{i,j}=P_{j-1}\cup D_i$. Because both $P_{j-1}$ and $D_i$ lie in the ring $\mathcal{Z}$, we have $Q_{i,j}\in\mathcal{Z}$, hence $F(Q_{i,j})=c$ and $j$ is not added to $R_i$.
+\item If $j\in D_i$, then $Q_{i,j}$ contains $i$ but omits $j$, so $Q_{i,j}$ cannot contain $D_i$. By minimality of $D_i$, $Q_{i,j}\notin\mathcal{Z}$, hence $h(Q_{i,j})>0$, i.e., $F(Q_{i,j})>c$, and $j$ is added to $R_i$.
+\end{itemize}
+Thus after round $j$, $R_i=D_i\cap\{j,\dots,k\}$ for all $i>j$. Upon termination, $R_i=D_i$ for all $i\in\{2,\dots,k\}$, while $R_1=\{1\}=D_1$ since $1\in D_1\subseteq P_1$. By Birkhoff's representation theorem (directly verified here: if $X\in\mathcal{Z}$ and $i\in X$ then $D_i\subseteq X$ by minimality, and conversely $X=\bigcup_{i\in X}D_i\in\mathcal{Z}$ with $\varnothing\in\mathcal{Z}$), a block subset $X$ belongs to $\mathcal{Z}$ if and only if $i\in X\Rightarrow D_i\subseteq X$.
+
+It remains to pass from $\mathcal{Z}$ to the true minimizers $\{X:F(X)=c\}$. For $k=1$, the two endpoint checks directly exclude $\varnothing$ if $F(\varnothing)>c$ and exclude $P_1$ if $F(P_1)>c$, and both cannot trigger since $c=\min\{F(\varnothing),F(P_1)\}$. For $k\ge 2$, every proper nonempty $X\subsetneq\{1,\dots,k\}$ satisfies $F(X)=c\iff X\in\mathcal{Z}$. Suppose $F(\varnothing)>c$. Obviously $\varnothing$ is not a minimizer of $F$. Moreover, every $X\in\mathcal{Z}\setminus\{\varnothing\}$ must contain $1$: otherwise $1\notin X$ makes $X$ proper and nonempty, so $F(X)=c$; also $P_1=\{1\}\in\mathcal{Z}$ is proper and nonempty, so $F(P_1)=c$; since $X\cap P_1=\varnothing$, submodularity of $F$ gives
+\[
+ F(\varnothing)+F(X\cup P_1)\le F(X)+F(P_1)=2c,
+\]
+forcing $F(\varnothing)\le c$ because $F(X\cup P_1)\ge c$, a contradiction. Symmetrically, if $F(P_k)>c$, then $P_k$ does not minimize $F$, and every $X\in\mathcal{Z}\setminus\{P_k\}$ must omit $k$ (otherwise $X$ and $P_{k-1}$ are both proper nonempty minimizers with $X\cup P_{k-1}=P_k$, so submodularity forces $F(P_k)\le c$). Hence $X$ minimizes $F$ if and only if $X\in\mathcal{Z}$, $(F(\varnothing)>c\Rightarrow 1\in X)$, and $(F(P_k)>c\Rightarrow k\notin X)$.
+
+Finally, by invariant~\ref{inv:min}, $S\subseteq V$ minimizes $f$ if and only if $S=\bigcup_{r\in X}C_r$ for a minimizer $X$ of $F$. Since $i\in D_i$ implies $C_i\subseteq\mathrm{Req}(u)$ for all $u\in C_i$, the condition $\mathrm{Req}(u)\subseteq S$ for all $u\in S$ automatically enforces that $S$ is a union of blocks $C_r$ indexed by a set $X\in\mathcal{Z}$, and the constraints $L\subseteq S\subseteq U$ enforce the exact endpoint conditions.
+\end{proof}
+
+Combining \cref{thm:rounds} and \cref{prop:decode} gives $O(n\log(n+2))+(k-1)=O(n\log(n+2))$ total adaptive rounds, maximum batch width $n+1$, and $O(n^2\log(n+2))+\binom{k}{2}=O(n^2\log(n+2))$ total value queries.
+
+\section{Strong Polynomiality and Bit-Length Analysis}\label{sec:strong}
+
+We now verify that every step executes in exact rational arithmetic (or exact real arithmetic with order comparisons) using $\Otil(n^4)$ total arithmetic operations and polynomial bit lengths on rational inputs.
+
+\paragraph{Eliminating transcendental operations.}
+No logarithm, fractional power, or square root is ever executed by the algorithm:
+\begin{itemize}[leftmargin=1.8em]
+\item Certification~\eqref{eq:cert} tests $g^T H^{-1} g\le\tau^2$.
+\item The merge test~\eqref{eq:merge}, the cut width search for $u$ in \cref{lem:offset} ($j^2\ge 16 J^2\sigma^2$), and the step-scale search for $U$ in \cref{sec:recenter} ($U^2\ge g^T M^{-1} g$) all use squared rational quantities.
+\item Every power of two ($T$ in \cref{lem:cut}, $2^{K_0}$ and $G$ in \cref{prop:sep}, $J$ in \cref{lem:offset}, $N$ and $U$ in \cref{sec:recenter}) is found by repeated doubling and comparison.
+\item Rounding a coordinate $y_r+d_r\in(-2,2)$ down to a multiple of $1/N$ uses binary search over integer numerators in $[-2N,2N]$ in $O(\log N)=O(\log(n+m))$ comparisons and shifts.
+\end{itemize}
+
+\paragraph{Polynomial bit lengths.}
+At every iteration, $m=O(n\log(n+2))$, $B=64m$, $D\le 256n^6$, and $1/\delta=O(n^{13}m^2)$, so $\log(1/\delta)=O(\log(n+m))$ and $\log N=O(\log(n+m))$. Because each stored center $z$ is rounded to the $1/N$-grid and each cut vector $b$ has denominator $2T$ with $\log T=O(\log(n+m))$, every stored row $a_i$, offset $\rho_i=b^Tz+u$ (putting products over a common dyadic denominator), and center $z$ is a dyadic rational of bit length $O(\log(n+m))$ per entry.
+
+Within a single step, we form $H(z)=\sum_{i=1}^m s_i(z)^{-2} a_i a_i^T$ and invert it exactly. Each slack $s_i(z)=\rho_i-a_i^T z$ is a sum of $n+1$ dyadic rationals with common power-of-two denominator of $O(\log(n+m))$ bits, so $s_i(z)=p_i/2^{q_i}$ where $p_i\in\Z_{>0}$ and $q_i$ have bit length $O(\log(n+m))$. Clearing the common denominator $D_H\coloneqq 2^{2q_{\max}}\prod_{i=1}^m p_i^2$ (whose bit length is $O(m\log(n+m))$) converts $H(z)$ into an $n\times n$ positive definite integer matrix $\tilde H=D_H H(z)$ with entries of bit length $O(m\log(n+m))$. By the Leibniz determinant expansion (or Hadamard's inequality), every minor of $\tilde H$ has bit length at most
+\[
+ O\big(nm\log(n+m)+n\log n\big) = O\big(nm\log(n+m)\big).
+\]
+Applying ordinary Gaussian or Gauss--Jordan elimination to $\tilde H$ with fraction reduction (or fraction-free Bareiss elimination) keeps every intermediate Schur-complement entry equal to a ratio of a bordered minor to a leading principal minor of $\tilde H$, so every intermediate rational number and every entry of $H(z)^{-1}$ has bit length $O(nm\log(n+m))$. Computing leverages $\ell_i=A_{i,:}H^{-1}A_{i,:}^T$, the gradient $\nabla\Psi=A^T(\ell+\lambda\one)$, and the step $M^{-1}g$ performs only polynomial-size sums and products of these numbers, and the next iterate is rounded afresh to the $1/N$-grid before any subsequent matrix is formed---preventing recursive bit-length blowup across descent steps or outer rounds.
+
+Likewise, in the separation tree of \cref{prop:sep}, $H(z)^{-1}$ is computed once; the tree multiplies leaves by at most $\lceil\log_2 n\rceil+1$ dyadic factors $t\in[1/2,1)$ of $O(\log D)=O(\log n)$ bits each, adding only $O(\log^2 n)$ bits, and the query point $x$ is discarded immediately after sorting. Finally, oracle-dependent quantities inside \cref{lem:cut} are sums and differences of at most $O(n)$ oracle replies multiplied by integers of bit length $O(\log(n+m))$; when oracle replies are rationals of at most $L$ bits, these linear combinations have bit length at most $O(nL+\poly(n))$ and are never fed into a matrix inverse prior to dyadic rounding into $b$.
+
+\paragraph{Arithmetic operation count.}
+Under ordinary dense linear algebra, forming $H=A^TA$, inverting $H$, and computing the leverages $\ell_i=(AH^{-1}A^T)_{ii}$ via $B=AH^{-1}$ followed by row inner products cost $O(mn^2+n^3)=O(mn^2)$ arithmetic operations per evaluation of~\eqref{eq:cert} and per descent step. By \cref{prop:recenter}, each insertion performs $O(1)$ descent steps. Pairwise merge tests~\eqref{eq:merge} cost $O(n^2)$ operations per round, coordinate separation (\cref{prop:sep}) costs $\Otil(n^2)$ operations per round, cut rounding (\cref{lem:cut}) costs $O(n\log(n+m))$ operations per round, and forming all subsets for the terminal Birkhoff decoder (\cref{prop:decode}) takes $O(n^3)$ total work. Summing over $O(n\log(n+2))$ rounds with $m=O(n\log(n+2))$ gives
+\[
+ O(n\log(n+2))\cdot O(m n^2) = O\!\left(n^4\log^2(n+2)\right) = \Otil(n^4)
+\]
+auxiliary arithmetic operations and comparisons. Together with \cref{thm:rounds} and \cref{prop:decode}, this completes the proof of \cref{thm:main}.
+
+\begin{remark}[Improvement via fast matrix multiplication]\label{rem:fmm}
+If classical $O(mn^2+n^3)$ matrix multiplications and inversions are replaced by fast matrix multiplication with exponent $\omega$, then partitioning the $m\times n$ matrix $A$ into $\lceil m/n\rceil=O(\log n)$ square $n\times n$ blocks computes $H=A^TA$, $H^{-1}$, and $B=AH^{-1}$ in $O(m n^{\omega-1})=\Otil(n^\omega)$ arithmetic operations per descent step. Across $O(n\log(n+2))$ insertions and $O(1)$ steps per insertion, the total auxiliary arithmetic complexity improves from $\Otil(n^4)$ to $O(n^{\omega+1}\log^2(n+2))=\Otil(n^{\omega+1})$.
+\end{remark}
+
+\section{Optional Certified Shortcuts for Small Exact Runs}\label{sec:shortcut}
+
+The theoretical algorithm is already complete through \cref{sec:strong}. Because the bounded-step gradient recentering of \cref{prop:recenter} uses a small step size for proof simplicity, exact reference implementations on small instances benefit dramatically from trying a fixed number of tighter dyadic offsets and damped Newton steps---while accepting a proposal \emph{only} if it passes an exact rational certificate guaranteeing the same potential gain $1/1024$.
+
+For any polytope $K$ and interior point $y\in\intr(K)$, define the positive rational score
+\[
+ Q_K(y)\coloneqq (\det H(y))^8 \prod_{i=1}^m \frac{\rho_i}{s_i(y)},
+\]
+so that $\log Q_K(y)=16\Psi(y)$ (since $\lambda=1/16$).
+
+\begin{lemma}[Certified optimality gap at any certified center]\label{lem:certgap}
+At any certified center $w\in\intr(K)$, we have $0\le\Psi(w)-\Phi\le\tau^2/\lambda$.
+\end{lemma}
+
+\begin{proof}
+Applying \cref{lem:oldbar} at $w$ yields $\Psi(y)-\Psi(w)\ge\lambda L(t)-\tau t$ for all $y\in\intr(K)$, where $t=\norm{y-w}_{H(w)}$. For $t\ge 1$, the derivative $\lambda\frac{t}{1+t}-\tau\ge\frac{\lambda}{2}-\tau>0$, so the minimum of the right-hand side occurs on $t\in[0,1]$. On $[0,1]$, the integral representation $L(t)=t^2\int_0^1\frac{s}{1+ts}\,ds\ge t^2\int_0^1\frac{s}{2}\,ds=\frac{t^2}{4}$ gives
+\[
+ \lambda L(t)-\tau t \ge \frac{\lambda}{4}t^2-\tau t
+ = \frac{\lambda}{4}\left(t-\frac{2\tau}{\lambda}\right)^2-\frac{\tau^2}{\lambda}
+ \ge -\frac{\tau^2}{\lambda}.
+\]
+Taking the infimum over $y\in\intr(K)$ gives $\Phi-\Psi(w)\ge -\tau^2/\lambda$.
+\end{proof}
+
+\begin{proposition}[Soundness of certified shortcut insertions]\label{prop:shortcut}
+Let $b$ be the cut vector of \cref{lem:cut} at a certified center $z$ of $K$. Suppose we test any fixed number of candidate dyadic offsets $\rho\in[\delta/4,6]$ of bit length $O(\log(n+m))$, setting $K_+=K\cap\{y:b^Ty\le\rho\}$. Because $\delta/4>\delta/32$, every such $K_+$ preserves~\ref{inv:origin}--\ref{inv:min}. Accept a trial with a short dyadic point $w\in\intr(K_+)$ (rounded to the center grid of $K_+$) only if $w$ passes~\eqref{eq:cert} on $K_+$ and satisfies the rational inequality
+\begin{equation}\label{eq:shortcut}
+ 32\,Q_{K_+}(w) \ge 33\,Q_K(z).
+\end{equation}
+Then $\Phi_+\ge\Phi+1/1024$, so the global bound~\eqref{eq:potential} remains valid. For the regular offset~\eqref{eq:insert}, any short dyadic point $w\in\intr(K_+)$ passing~\eqref{eq:cert} may be accepted immediately without checking~\eqref{eq:shortcut}, as~\eqref{eq:progress} already holds.
+\end{proposition}
+
+\begin{proof}
+Taking logarithms in~\eqref{eq:shortcut}, dividing by $16$, and using $\log(1+1/32)\ge\frac{1/32}{33/32}=\frac{1}{33}$ gives $\Psi_+(w)-\Psi(z)\ge\frac{1}{528}$. Applying \cref{lem:certgap} at $w$ on $K_+$ yields
+\[
+ \Phi_+ \ge \Psi_+(w)-\frac{\tau^2}{\lambda}
+ \ge \Psi(z)+\frac{1}{528}-\frac{\tau^2}{\lambda}
+ \ge \Phi+\frac{1}{528}-\frac{\tau^2}{\lambda}
+ > \Phi+\frac{1}{1024},
+\]
+since $\tau^2/\lambda=2^{-28}$. A rejected trial leaves $K$ and $z$ untouched; if all trials fail, the algorithm executes the regular insertion~\eqref{eq:insert} and bounded-step descent (\cref{prop:recenter}).
+\end{proof}
+
+\paragraph{Implementation details and Newton bit length.}
+In our companion verifier \texttt{verify.py}, when smaller than the regular offset~\eqref{eq:insert} and at least $\delta/4$, the shortcut branch tests the three candidate offsets $2^{-14}, 2^{-6}, 2^{-24}$, proposing up to $48$ rounded damped-Newton steps using the exact Hessian $\nabla^2\Psi_+$ from \cref{lem:hessian} with up to $12$ halving backtracking trials per step (starting from $0$ if $z$ is infeasible for the tighter offset); for the regular offset it first tries up to $12$ Newton steps before falling back to \cref{prop:recenter}.
+
+All quantities in this optional branch preserve polynomial bit length and $\Otil(n^4)$ arithmetic work. Indeed, as shown in \cref{sec:strong}, the integer matrix $\tilde H=D_H H$ has entries of bit length $O(m\log(n+m))$ and minors of bit length $O(nm\log(n+m))$. Hence the projection entries $\Pi_{ij}=A_{i,:}H^{-1}A_{j,:}^T$ and their squares $\Pi_{ij}^2$ have common denominator and numerators of bit length $O(nm\log(n+m))$. Forming $\nabla^2\Psi_+ = A_+^T(3\diag(\ell)+\lambda I-2(\Pi_+\circ\Pi_+))A_+$ and clearing its common denominator therefore produces an $n\times n$ integer matrix whose entries have bit length $O(nm\log(n+m))$. Inverting this $n\times n$ integer matrix yields minors---and hence exact rational Newton steps---of bit length at most $O(n^2 m\log(n+m))=O(n^2 m\log n)$ (since $m=O(n\log n)$), after which every candidate iterate is rounded afresh to the $O(\log(n+m))$-bit center grid. Similarly, $Q_K(y)$ has bit length $O(nm\log(n+m))$. Under dense algebra, forming $\Pi_+$ and $\nabla^2\Psi_+$ takes $O(m^2 n+mn^2)$ operations per trial, so a fixed constant cap on trials keeps the total auxiliary work within $\Otil(n^4)$ (and $\Otil(n^{\omega+1})$ with fast matrix multiplication), using zero additional oracle queries.
+
+\section{Comparison with Prior Work, Scope, and Exact Verification}\label{sec:compare}
+
+We situate \cref{thm:main} alongside the most closely related lines of work and record the scope of our companion verification suite.
+
+\begin{itemize}[leftmargin=1.8em,itemsep=0.45em]
+\item \emph{Separation-oracle complexity vs.\ strong polynomiality.} Jiang~\cite{Jiang23} proved that $O(n\log n)$ separation-oracle calls suffice to minimize a convex function over the unit box with rational minimizers, which immediately yields $O(n\log n)$ parallel prefix batches for SFM, but requires exponential auxiliary local work. \cref{thm:main} achieves the same $O(n\log(n+2))$ adaptive batch count deterministically in strongly polynomial local time.
+\item \emph{Parallel SFM lower and range-sensitive upper bounds.} Chakrabarty, Graur, Jiang, and Sidford~\cite[Theorem~1.2]{CGJS22} established an unrestricted-range randomized $\Omega_a(n/\log n)$ round lower bound for batch width at most $n^a$, and studied range-dependent trade-offs in~\cite{CGJS23}. In our companion work~\cite{PW26}, we showed that the $\Omega_a(n/\log n)$ lower bound already holds at bit budget $\log_2 M=\Theta_a(n/\log n)$ and gave a randomized range-sensitive algorithm capped at $O(n^{5/2}\log^{13/4}(n+2))$ rounds. \cref{thm:main} addresses the uniform, range-independent strongly polynomial regime; on small integer ranges, the $\sqrt n$-type dependence of~\cite{PW26} or the $n^{1/3}M^{2/3}$ bound of~\cite{CGJS23} can be smaller. Unlike~\cite{PW26}, the present algorithm is completely deterministic and uses no approximation scale or Gaussian smoothing.
+\item \emph{Relation to Ene and Nguy\~{\^e}n~\cite{EN26}.} Sections~4--8 of~\cite{EN26} give a strongly polynomial algorithm using $O(n\log n)$ cutting-plane calls and $O(n^2\log n)$ total value queries, while extracting up to $O(n^2)$ directed arcs sequentially across iterations; that accounting does not yield near-linear adaptive depth. We adopt the conceptual ingredients of endpoint lowering and the full-space normalized hybrid barrier from~\cite{EN26}, with different constants and a completely self-contained potential and recentering proof. The crucial algorithmic departure is testing \emph{undirected coordinate-agreement directions before choosing the chain order}, lifting cuts solely to block representatives, and deterministically separating all surviving coordinates so that every nonterminal batch directly pays for a new barrier row with zero intermediate arc searches.
+\item \emph{Terminal Birkhoff decoding and extreme-base posets.} The decoder of \cref{sec:decode} is a parallel schedule for recovering the tight-set poset of a greedy extreme base, whose partial-order structure is classical; see Bixby, Cunningham, and Topkis~\cite{BCT85}. To translate our zero-excess function $h$ into a nondecreasing rank function for comparison, one may add a sufficiently large multiple of cardinality to $h$ and the matching constant vector to its zero greedy base; the family of tight sets is invariant.
+\item \emph{Single-minimizer query complexity.} Zhu~\cite{Zhu26} studies subquadratic total query complexity for finding a single minimizer under unrestricted auxiliary computation, a distinct guarantee from simultaneous strong polynomiality and full-lattice recovery.
+\end{itemize}
+
+\paragraph{Near-optimality of total queries for recovering all minimizers.}
+Harvey~\cite[Theorem~5.11]{Harvey08} established a deterministic $\Omega(n^2/\log n)$ value-query lower bound for constructing the complete family of minimizers of a submodular function. For completeness, we record the short counting proof together with its bounded-error randomized consequence.
+
+\begin{proposition}[Query lower bound for all minimizers~\cite{Harvey08}]\label{prop:harvey}
+Any deterministic or bounded-error (success probability at least $2/3$ on every input) value-oracle algorithm that recovers the family of all minimizers of an $n$-element submodular function must make $\Omega(n^2/\log n)$ total queries.
+\end{proposition}
+
+\begin{proof}
+Partition $V$ into two balanced parts $A,B$ with $\abs{A}=\lfloor n/2\rfloor$, $\abs{B}=\lceil n/2\rceil$, and $p\coloneqq\abs{A}\abs{B}=\lfloor n^2/4\rfloor$. For any directed bipartite graph $G=(A\cup B,E)$ with $E\subseteq A\times B$, define $f_G(S)\coloneqq\abs{\{(u,v)\in E:u\in S,\,v\notin S\}}$. Each arc $(u,v)$ contributes $\one_{u\in S}-\one_{\{u,v\}\subseteq S}$, and the second indicator is supermodular, so $f_G$ is nonnegative and submodular with $\min f_G=0$.
+
+For each $u\in A$, the set $\{u\}\cup N_G(u)$ has $f_G=0$, whereas any zero set containing $u$ must contain $N_G(u)$; hence intersecting all minimizers containing $u$ uniquely recovers $N_G(u)$. Thus the $2^p$ distinct graphs $G$ yield $2^p$ distinct minimizing families, while every individual oracle evaluation lies in $\{0,1,\dots,p\}$, having only $p+1$ possible values. Any deterministic decision tree making at most $q$ queries has at most $(p+1)^q$ leaves and therefore answers correctly on at most $(p+1)^q$ of the $2^p$ inputs. Averaging this bound over any internal randomness under the uniform distribution on $G$ implies that any algorithm succeeding with probability at least $2/3$ on every input satisfies $(p+1)^q\ge\frac{2}{3}\cdot 2^p$, giving $q\ge (p-\log_2(3/2))/\log_2(p+1)=\Omega(n^2/\log n)$.
+\end{proof}
+
+\paragraph{Exact finite verification.}
+The accompanying zero-dependency Python verifier \texttt{verify.py} (single-threaded, executed via \texttt{python3} \texttt{-I} \texttt{-B} \texttt{-W} \texttt{error} \texttt{verify.py} using exact rational \texttt{Fraction} arithmetic throughout) independently verifies every numerical inequality and exercises the full end-to-end solver, including both the certified Newton shortcut branch and the literal Newton-free bounded-step descent of \cref{sec:recenter}, on finite instances:
+\begin{enumerate}[leftmargin=1.8em,itemsep=0.2em]
+\item All exact rational constants in \cref{lem:outer}, \cref{prop:progress}, \cref{lem:sublevel}, \cref{prop:recenter}, and \cref{prop:shortcut}, plus adversarial cancellation and orientation tests for the weighted joining rule of \cref{prop:sep}.
+\item Exhaustive verification of \cref{lem:greedy}, \cref{lem:cut}, and \cref{prop:decode} across all $168$ normalized ternary submodular functions on $n=3$ elements, spanning all $4{,}032$ ordered block chains and $1{,}590$ terminal decodings.
+\item All $512$ distinct bipartite directed-cut minimizing families on $n=6$ elements from \cref{prop:harvey}, confirming exact terminal Birkhoff recovery on every instance.
+\item Ninety-six skewed-weight metrics on $n\in[2,8]$ (yielding $104$ agreement merges and $81$ nonzero prefix cuts) and $16$ complete end-to-end runs (including $n=0,\dots,6$, weights up to $2^{4096}$, fractional rational replies, simultaneous endpoint restoration, and literal Newton-free Section~\ref{sec:recenter} executions), spanning $59$ batches, $190$ queries, $9$ merges, $2$ regular insertions, $23$ certified shortcuts, and $160$ bounded-step descent iterations with zero failures.
+\end{enumerate}
+The finite checks validate concrete instances and every explicit numerical inequality; the general worst-case complexity and correctness guarantees are established analytically by the proofs in Sections~\ref{sec:round}--\ref{sec:shortcut}.
+
+\section*{Author Contributions and Disclosure}
+Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed the manuscript, and take full responsibility for its content. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript preparation and editing.
+
+\begin{thebibliography}{99}
+\raggedright
+\setlength{\itemsep}{0.55em}
+\setlength{\parskip}{0pt}
+
+\bibitem{BS20}
+E.~Balkanski and Y.~Singer,
+\doi{10.1145/3357713.3384287}{\emph{A lower bound for parallel submodular minimization}},
+in \emph{Proc.\ 52nd Annual ACM SIGACT Symposium on Theory of Computing (STOC)},
+2020, pp.~130--139.
+
+\bibitem{BCT85}
+R.~E.~Bixby, W.~H.~Cunningham, and D.~M.~Topkis,
+\doi{10.1287/moor.10.3.367}{\emph{The partial order of a polymatroid extreme point}},
+Math.\ Oper.\ Res.\ \textbf{10} (1985), no.~3, 367--378.
+
+\bibitem{CCK}
+D.~Chakrabarty, Y.~Chen, and S.~Khanna,
+\doi{10.1137/22M147685X}{\emph{A polynomial lower bound on the number of rounds for parallel submodular function minimization and matroid intersection}},
+SIAM J.\ Comput.\ (FOCS~2021 Special Section), 2023, pp.~FOCS21-1--FOCS21-29; \arxiv{2111.07474}.
+
+\bibitem{CGJS22}
+D.~Chakrabarty, A.~Graur, H.~Jiang, and A.~Sidford,
+\doi{10.1109/FOCS54457.2022.00030}{\emph{Improved lower bounds for submodular function minimization}},
+in \emph{Proc.\ 63rd IEEE Annual Symposium on Foundations of Computer Science (FOCS)},
+2022, pp.~245--254; \arxiv{2207.04342}.
+
+\bibitem{CGJS23}
+D.~Chakrabarty, A.~Graur, H.~Jiang, and A.~Sidford,
+\emph{Parallel submodular function minimization},
+in \emph{Advances in Neural Information Processing Systems (NeurIPS)} \textbf{36},
+2023, pp.~68639--68654; \arxiv{2309.04643}.
+
+\bibitem{DVZ}
+D.~Dadush, L.~A.~V\'egh, and G.~Zambelli,
+\doi{10.1287/moor.2020.1064}{\emph{Geometric rescaling algorithms for submodular function minimization}},
+Math.\ Oper.\ Res.\ \textbf{46} (2021), no.~3, 1081--1108; \arxiv{1707.05065}.
+
+\bibitem{EN26}
+A.~Ene and H.~L.~Nguy\~{\^e}n,
+\emph{A faster strongly polynomial time algorithm for submodular function minimization},
+\arxiv{2610.25403} (2026).
+
+\bibitem{GLS}
+M.~Gr\"otschel, L.~Lov\'asz, and A.~Schrijver,
+\doi{10.1007/BF02579273}{\emph{The ellipsoid method and its consequences in combinatorial optimization}},
+Combinatorica \textbf{1} (1981), no.~2, 169--197.
+
+\bibitem{Harvey08}
+N.~J.~A.~Harvey,
+\href{https://people.csail.mit.edu/nickh/PhDThesis.pdf}{\emph{Matchings, matroids and submodular functions}},
+Ph.D.\ thesis, Massachusetts Institute of Technology, 2008.
+
+\bibitem{IFF}
+S.~Iwata, L.~Fleischer, and S.~Fujishige,
+\doi{10.1145/502090.502096}{\emph{A combinatorial strongly polynomial algorithm for minimizing submodular functions}},
+J.\ ACM \textbf{48} (2001), no.~4, 761--777.
+
+\bibitem{Jiang23}
+H.~Jiang,
+\doi{10.1145/3566050}{\emph{Minimizing convex functions with rational minimizers}},
+J.\ ACM \textbf{70} (2023), no.~1, Art.~5, 1--27; \arxiv{2007.01445}.
+
+\bibitem{JLSZ}
+H.~Jiang, Y.~T.~Lee, Z.~Song, and L.~Zhang,
+\doi{10.1137/1.9781611977912.129}{\emph{Convex minimization with integer minima in $\Otil(n^4)$ time}},
+in \emph{Proc.\ 2024 Annual ACM--SIAM Symposium on Discrete Algorithms (SODA)},
+2024, pp.~3659--3684; \arxiv{2304.03426}.
+
+\bibitem{LSW}
+Y.~T.~Lee, A.~Sidford, and S.~C.-w.~Wong,
+\doi{10.1109/FOCS.2015.68}{\emph{A faster cutting plane method and its implications for combinatorial and convex optimization}},
+in \emph{Proc.\ 56th IEEE Annual Symposium on Foundations of Computer Science (FOCS)},
+2015, pp.~1049--1065; \arxiv{1508.04874}.
+
+\bibitem{Lovasz}
+L.~Lov\'asz,
+\doi{10.1007/978-3-642-68874-4_10}{\emph{Submodular functions and convexity}},
+in \emph{Mathematical Programming: The State of the Art},
+Springer, Berlin, 1983, pp.~235--257.
+
+\bibitem{PW26}
+Q.~Peng and P.~Wu,
+\emph{Exact parallel submodular function minimization},
+Zenodo preprint, December 2026;
+Concept DOI \doi{10.5281/zenodo.25514825}{10.5281/zenodo.25514825}
+(record \doi{10.5281/zenodo.25514826}{10.5281/zenodo.25514826}).
+
+\bibitem{Schrijver}
+A.~Schrijver,
+\doi{10.1006/jctb.2000.1989}{\emph{A combinatorial algorithm minimizing submodular functions in strongly polynomial time}},
+J.\ Combin.\ Theory Ser.\ B \textbf{80} (2000), no.~2, 346--355.
+
+\bibitem{Zhu26}
+Z.~Zhu,
+\emph{Subquadratic query complexity of exact submodular minimization},
+preprint, \href{https://hexagonmath.org/2612.03083v1}{hexagon:2612.03083v1}, 2026.
+
+\end{thebibliography}
+
+\end{document}
