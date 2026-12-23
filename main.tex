@@ -782,7 +782,7 @@ All quantities in this optional branch preserve polynomial bit length and $\Otil
 
 \section{Comparison with Prior Work, Scope, and Exact Verification}\label{sec:compare}
 
-We situate \cref{thm:main} alongside the most closely related lines of work and record the scope of our companion verification suite.
+We situate \cref{thm:main} alongside the most closely related lines of work and record the scope of our companion Python and Lean~4 verification suites.
 
 \begin{itemize}[leftmargin=1.8em,itemsep=0.45em]
 \item \emph{Separation-oracle complexity vs.\ strong polynomiality.} Jiang~\cite{Jiang23} gave a randomized algorithm showing that $O(n\log n)$ separation-oracle calls suffice to minimize a convex function over the unit box with integral extreme points (hence for the Lov\'asz extension in SFM, whereas general rational minimizers incur a denominator parameter), which immediately yields $O(n\log n)$ parallel prefix batches for SFM, but requires exponential auxiliary local work. \cref{thm:main} achieves the same $O(n\log(n+2))$ adaptive batch count deterministically in strongly polynomial local time.
@@ -815,8 +815,11 @@ The accompanying zero-dependency Python verifier \texttt{verify.py} (single-thre
 \end{enumerate}
 The finite checks validate concrete instances and the selected rational constant bounds above; the general worst-case complexity and correctness guarantees are established analytically by the proofs in Sections~\ref{sec:round}--\ref{sec:shortcut}.
 
-\section*{Author Contributions and Disclosure}
-Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed the manuscript, and take full responsibility for its content. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript preparation and editing.
+\paragraph{Formal verification in Lean 4.}
+An accompanying Lean~4 formalization (Lean~4.35.0 with Mathlib, $14$ modules, $10{,}980$ lines) machine-checks $37$ specification-gated theorems ($75$ exported targets in \texttt{StronglyPolySFM.\allowbreak MainTheorem}, including $37$ native \texttt{rfl} readback gates against a pure-specification import firewall and a master \texttt{verified\_bundle}) with zero \texttt{sorry}, zero custom axioms, zero \texttt{native\_decide}, and axioms strictly contained in $\{\texttt{propext},\allowbreak\ \texttt{Classical.choice},\allowbreak\ \texttt{Quot.sound}\}$. The exported proof closure ($40{,}849$ exported declarations) is independently replayed and accepted across all four kernels (\texttt{lake --wfail build}, \texttt{leanchecker}, \texttt{leanchecker --paranoid}, and the stock Rust kernel \texttt{nanoda\_bin}, which checks $42{,}661$ declarations with zero errors), alongside kernel-checked computability (\texttt{Lean.\allowbreak isNoncomputable} \texttt{== false}) and concrete \texttt{\#eval} tests on $18$ executable rational routines. Lean~4 formally verifies correctness and the round, width, and query bounds for a deterministic adaptive parallel oracle strategy in the exact real value-oracle model for $n \ge 2$, together with bounded recentering trajectories, the coupled downward-sweep Birkhoff decoder, denominator-clearing identities under joint row-slack scales, Harvey's lower-bound counting inequalities, and the rational decoder \texttt{terminalBirkhoffComp} under the terminal hypotheses; RAM runtime, polynomial intermediate bit-length bounds along the full execution, and end-to-end correctness of the separately tested executable solver \texttt{sfmSolveComp} remain established analytically and by finite tests in the manuscript.
+
+\paragraph*{Author Contributions and Use of AI.}
+Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed the manuscript, and take full responsibility for its content. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, Lean 4 formalization, and manuscript preparation and editing.
 
 \begin{thebibliography}{99}
 \raggedright

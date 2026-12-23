@@ -1,11 +1,13 @@
 # Deterministic Near-Linear Adaptive Depth for Strongly Polynomial Submodular Minimization
 
+[![Lean 4 — 4/4 Kernels (nanoda_bin)](https://img.shields.io/badge/Lean%204-4%2F4%20Kernels%20%28nanoda__bin%29-2ea44f.svg)](lean/)
+
 **Qian Peng** · [0009-0009-2486-2485](https://orcid.org/0009-0009-2486-2485) · Corresponding author · [qianpeng@student.unimelb.edu.au](mailto:qianpeng@student.unimelb.edu.au)  
 **Peiwei Wu** · [0009-0008-3096-1669](https://orcid.org/0009-0008-3096-1669)
 
-Preprint dated December 23, 2026 · Package version 1.1.0 · [Concept DOI 10.5281/zenodo.25539373](https://doi.org/10.5281/zenodo.25539373) · [v1.1.0 DOI 10.5281/zenodo.25540655](https://doi.org/10.5281/zenodo.25540655)
+Preprint dated December 23, 2026 · Package version 1.2.0 · [Concept DOI 10.5281/zenodo.25539373](https://doi.org/10.5281/zenodo.25539373) · [v1.2.0 DOI 10.5281/zenodo.25547749](https://doi.org/10.5281/zenodo.25547749)
 
-[Read the manuscript](main.pdf) · [LaTeX source](main.tex) · [Exact verifier](verify.py) · [Citation](CITATION.cff) · [Preprint metadata](.zenodo.json) · [License](LICENSE)
+[Read the manuscript](main.pdf) · [LaTeX source](main.tex) · [Lean 4 formalization](lean/) · [4-kernel report](lean/4k_replay_report.txt) · [Exact Python verifier](verify.py) · [Citation](CITATION.cff) · [Preprint metadata](.zenodo.json) · [License](LICENSE)
 
 ## Main Result
 
@@ -51,6 +53,22 @@ The verifier requires Python 3.9+ and uses only the standard library (exact `fra
 | Bipartite cut families | All 512 distinct minimizing families on $n=6$ from Harvey's lower-bound construction, verifying exact terminal Birkhoff recovery. |
 | Skewed-weight metrics | 96 random skewed-weight instances ($n \in [2,8]$), exercising 104 agreement merges and 81 nonzero prefix cuts. |
 | Complete end-to-end solver runs | 16 complete runs (including $n \in [0,6]$, weights up to $2^{4096}$, fractional replies, simultaneous endpoint restoration, and literal Newton-free §6 recentering): 59 batches, 190 queries, 9 merges, 2 regular insertions (each verified against $Q_+/Q \ge 64/63 > e^{1/64}$), 23 certified shortcuts, and 160 descent steps (each verified against $Q_+^{\mathrm{next}}/Q_+ \le 1 - \tau^2/4 < e^{-\tau^2/4}$). |
+
+## Lean 4 Formalization (4/4 Independent Kernels)
+
+The `lean/` directory contains a complete Lean 4.35.0 + Mathlib (`rev 56a00585`) formalization (`14` modules, `10,980` lines, source SHA-256 `a1b149611494e8667471a02a9c398f7e0010406374cf5d2ed715b79a17e30cac`) audited by `lean/check_lean.py`:
+
+- **Zero holes or custom axioms**: `0 sorry`, `0 admit`, `0` custom axioms, `0 native_decide`, `0 unsafe`, `0 partial`, `0 opaque`, `0` compiler warnings under `lake --wfail build`.
+- **Specification-gated coverage**: `37` closed theorems in `StronglyPolySFM.SpecGate` (behind a pure-specification import firewall importing only `Defs`, `SpecDefs`, and Mathlib), paired with `37` character-for-character native `rfl` readback proofs and `verified_bundle` in `StronglyPolySFM.MainTheorem` (`75` exported targets), all strictly within `{propext, Classical.choice, Quot.sound}`.
+- **Quadruple-kernel replay**: Independently verified by `lake --wfail build StronglyPolySFM` (K1), `leanchecker --from-export` (K2), `leanchecker-paranoid --from-export` (K3), and the independent Rust kernel `nanoda_bin` (K4, checking `42,661` declarations with zero errors; NDJSON export `40,849` declarations, SHA-256 `a7388c3c2dc1f7e5db8022890dc15234caaaac81a05a5049c97021e8d2c7ba2b`), plus `Lean.isNoncomputable == false` and concrete `#eval` tests on `18` executable rational routines.
+- **Exact verified scope**: Lean 4 formally verifies correctness and the round, width, and query bounds for a deterministic adaptive parallel oracle strategy in the exact real value-oracle model for $n \ge 2$, together with bounded recentering trajectories, the coupled downward-sweep Birkhoff decoder, denominator-clearing identities under joint row-slack scales, Harvey's lower-bound counting inequalities, and the rational decoder `terminalBirkhoffComp` under the terminal hypotheses; RAM runtime, polynomial intermediate bit-length bounds along the full execution, and end-to-end correctness of the separately tested executable solver `sfmSolveComp` remain established analytically and by finite tests in the manuscript.
+
+To run the static hygiene and `rfl`-readback audit locally, or the full 4-kernel replay on a machine with Lean 4.35.0, `leanexport`, `leanchecker`, and `nanoda_bin`:
+
+```sh
+cd lean && python3 check_lean.py --static-only
+cd lean && python3 check_lean.py --threads 8
+```
 
 ## Build the Manuscript
 

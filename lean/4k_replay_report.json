@@ -1,0 +1,587 @@
+{
+  "file_count": 14,
+  "source_sha256": "a1b149611494e8667471a02a9c398f7e0010406374cf5d2ed715b79a17e30cac",
+  "headline_gate_count": 37,
+  "targets": [
+    "StronglyPolySFM.MainTheorem.minimizersRingFamily",
+    "StronglyPolySFM.MainTheorem.edmondsGreedyBase",
+    "StronglyPolySFM.MainTheorem.blockFnReduction",
+    "StronglyPolySFM.MainTheorem.lemGreedy",
+    "StronglyPolySFM.MainTheorem.zeroExcessOptimal",
+    "StronglyPolySFM.MainTheorem.unroundedCutSumByParts",
+    "StronglyPolySFM.MainTheorem.lemCut",
+    "StronglyPolySFM.MainTheorem.exDirCut",
+    "StronglyPolySFM.MainTheorem.metricCubeAndDualBound",
+    "StronglyPolySFM.MainTheorem.cubeZeroCertified",
+    "StronglyPolySFM.MainTheorem.lemHessianProjAndDerivs",
+    "StronglyPolySFM.MainTheorem.lemHessianSandwichAndMin",
+    "StronglyPolySFM.MainTheorem.lemOuterDikin",
+    "StronglyPolySFM.MainTheorem.lemMergeSoundAndPass",
+    "StronglyPolySFM.MainTheorem.sepParametersBounds",
+    "StronglyPolySFM.MainTheorem.weightedJoinRule",
+    "StronglyPolySFM.MainTheorem.sweepIntervalExact",
+    "StronglyPolySFM.MainTheorem.propSep",
+    "StronglyPolySFM.MainTheorem.elementaryLogExpBounds",
+    "StronglyPolySFM.MainTheorem.lemOffset",
+    "StronglyPolySFM.MainTheorem.lemOldBar",
+    "StronglyPolySFM.MainTheorem.lemNewRow",
+    "StronglyPolySFM.MainTheorem.propProgressAndRationalScore",
+    "StronglyPolySFM.MainTheorem.lemSublevel",
+    "StronglyPolySFM.MainTheorem.propRecenter",
+    "StronglyPolySFM.MainTheorem.amgmOriginBarrier",
+    "StronglyPolySFM.MainTheorem.thmRoundsBound",
+    "StronglyPolySFM.MainTheorem.propDecode",
+    "StronglyPolySFM.MainTheorem.thmMain",
+    "StronglyPolySFM.MainTheorem.jointRowSlackClearing",
+    "StronglyPolySFM.MainTheorem.section9NewtonClearing",
+    "StronglyPolySFM.MainTheorem.arithmeticEnvelopes",
+    "StronglyPolySFM.MainTheorem.lemCertGapAndShortcut",
+    "StronglyPolySFM.MainTheorem.propHarveyLowerBound",
+    "StronglyPolySFM.MainTheorem.verifyPyConstants",
+    "StronglyPolySFM.MainTheorem.computableCoreSolversSound",
+    "StronglyPolySFM.MainTheorem.computableTerminalBirkhoffSound",
+    "StronglyPolySFM.MainTheorem.minimizersRingFamily_rfl",
+    "StronglyPolySFM.MainTheorem.edmondsGreedyBase_rfl",
+    "StronglyPolySFM.MainTheorem.blockFnReduction_rfl",
+    "StronglyPolySFM.MainTheorem.lemGreedy_rfl",
+    "StronglyPolySFM.MainTheorem.zeroExcessOptimal_rfl",
+    "StronglyPolySFM.MainTheorem.unroundedCutSumByParts_rfl",
+    "StronglyPolySFM.MainTheorem.lemCut_rfl",
+    "StronglyPolySFM.MainTheorem.exDirCut_rfl",
+    "StronglyPolySFM.MainTheorem.metricCubeAndDualBound_rfl",
+    "StronglyPolySFM.MainTheorem.cubeZeroCertified_rfl",
+    "StronglyPolySFM.MainTheorem.lemHessianProjAndDerivs_rfl",
+    "StronglyPolySFM.MainTheorem.lemHessianSandwichAndMin_rfl",
+    "StronglyPolySFM.MainTheorem.lemOuterDikin_rfl",
+    "StronglyPolySFM.MainTheorem.lemMergeSoundAndPass_rfl",
+    "StronglyPolySFM.MainTheorem.sepParametersBounds_rfl",
+    "StronglyPolySFM.MainTheorem.weightedJoinRule_rfl",
+    "StronglyPolySFM.MainTheorem.sweepIntervalExact_rfl",
+    "StronglyPolySFM.MainTheorem.propSep_rfl",
+    "StronglyPolySFM.MainTheorem.elementaryLogExpBounds_rfl",
+    "StronglyPolySFM.MainTheorem.lemOffset_rfl",
+    "StronglyPolySFM.MainTheorem.lemOldBar_rfl",
+    "StronglyPolySFM.MainTheorem.lemNewRow_rfl",
+    "StronglyPolySFM.MainTheorem.propProgressAndRationalScore_rfl",
+    "StronglyPolySFM.MainTheorem.lemSublevel_rfl",
+    "StronglyPolySFM.MainTheorem.propRecenter_rfl",
+    "StronglyPolySFM.MainTheorem.amgmOriginBarrier_rfl",
+    "StronglyPolySFM.MainTheorem.thmRoundsBound_rfl",
+    "StronglyPolySFM.MainTheorem.propDecode_rfl",
+    "StronglyPolySFM.MainTheorem.thmMain_rfl",
+    "StronglyPolySFM.MainTheorem.jointRowSlackClearing_rfl",
+    "StronglyPolySFM.MainTheorem.section9NewtonClearing_rfl",
+    "StronglyPolySFM.MainTheorem.arithmeticEnvelopes_rfl",
+    "StronglyPolySFM.MainTheorem.lemCertGapAndShortcut_rfl",
+    "StronglyPolySFM.MainTheorem.propHarveyLowerBound_rfl",
+    "StronglyPolySFM.MainTheorem.verifyPyConstants_rfl",
+    "StronglyPolySFM.MainTheorem.computableCoreSolversSound_rfl",
+    "StronglyPolySFM.MainTheorem.computableTerminalBirkhoffSound_rfl",
+    "StronglyPolySFM.MainTheorem.verified_bundle"
+  ],
+  "computable_solvers": [
+    "StronglyPolySFM.satisfiesBirkhoffBool",
+    "StronglyPolySFM.SpecDefs.isSubmodularComp",
+    "StronglyPolySFM.SpecDefs.minValComp",
+    "StronglyPolySFM.SpecDefs.minimizersComp",
+    "StronglyPolySFM.SpecDefs.pow2AtLeastComp",
+    "StronglyPolySFM.SpecDefs.floorRatioComp",
+    "StronglyPolySFM.SpecDefs.gaussJordanInvComp",
+    "StronglyPolySFM.SpecDefs.metricComp",
+    "StronglyPolySFM.SpecDefs.mergeBlocksComp",
+    "StronglyPolySFM.SpecDefs.sweepIntervalQ",
+    "StronglyPolySFM.SpecDefs.joinSweepComp",
+    "StronglyPolySFM.SpecDefs.separateCoordsComp",
+    "StronglyPolySFM.SpecDefs.roundedRowComp",
+    "StronglyPolySFM.SpecDefs.regularOffsetComp",
+    "StronglyPolySFM.SpecDefs.descentStepComp",
+    "StronglyPolySFM.SpecDefs.terminalDecodeComp",
+    "StronglyPolySFM.SpecDefs.terminalBirkhoffComp",
+    "StronglyPolySFM.SpecDefs.sfmSolveComp"
+  ],
+  "computability_and_eval": "COMPUTABILITY_OK\n(\"1_isSubmodularComp\", true, true, true)\n(\"2_minValComp\", 0, 0, -1)\n(\"3_pow2AtLeastComp_floorRatioComp\", 512, 18)\n(\"4_gaussJordanInvComp_2I\", some 4)\n(\"5_joinSweepComp_cancel\", true, true)\n(\"6_terminalBirkhoffComp_dirCut3Q\", 6)\n(\"7_sfmSolveComp_endpointRestore3Q\", true, 0, 2)\n(\"8_sfmSolveComp_dirCut2_rev\", true, 0, 3)\n(\"9_cut_offset_descent_dirCut2\", true, true)",
+  "build_ran": true,
+  "total_lines": 10980,
+  "axioms": {
+    "StronglyPolySFM.MainTheorem.minimizersRingFamily": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.edmondsGreedyBase": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.blockFnReduction": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemGreedy": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.zeroExcessOptimal": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.unroundedCutSumByParts": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemCut": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.exDirCut": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.metricCubeAndDualBound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.cubeZeroCertified": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemHessianProjAndDerivs": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemHessianSandwichAndMin": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemOuterDikin": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemMergeSoundAndPass": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.sepParametersBounds": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.weightedJoinRule": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.sweepIntervalExact": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.propSep": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.elementaryLogExpBounds": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemOffset": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemOldBar": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemNewRow": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.propProgressAndRationalScore": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemSublevel": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.propRecenter": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.amgmOriginBarrier": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.thmRoundsBound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.propDecode": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.thmMain": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.jointRowSlackClearing": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.section9NewtonClearing": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.arithmeticEnvelopes": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemCertGapAndShortcut": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.propHarveyLowerBound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.verifyPyConstants": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.computableCoreSolversSound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.computableTerminalBirkhoffSound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.minimizersRingFamily_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.edmondsGreedyBase_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.blockFnReduction_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemGreedy_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.zeroExcessOptimal_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.unroundedCutSumByParts_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemCut_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.exDirCut_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.metricCubeAndDualBound_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.cubeZeroCertified_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemHessianProjAndDerivs_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemHessianSandwichAndMin_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemOuterDikin_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemMergeSoundAndPass_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.sepParametersBounds_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.weightedJoinRule_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.sweepIntervalExact_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.propSep_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.elementaryLogExpBounds_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemOffset_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemOldBar_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemNewRow_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.propProgressAndRationalScore_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemSublevel_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.propRecenter_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.amgmOriginBarrier_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.thmRoundsBound_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.propDecode_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.thmMain_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.jointRowSlackClearing_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.section9NewtonClearing_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.arithmeticEnvelopes_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.lemCertGapAndShortcut_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.propHarveyLowerBound_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.verifyPyConstants_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.computableCoreSolversSound_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.computableTerminalBirkhoffSound_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "StronglyPolySFM.MainTheorem.verified_bundle": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "raw_print_axioms": "'StronglyPolySFM.MainTheorem.minimizersRingFamily' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.edmondsGreedyBase' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.blockFnReduction' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemGreedy' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.zeroExcessOptimal' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.unroundedCutSumByParts' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemCut' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.exDirCut' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.metricCubeAndDualBound' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.cubeZeroCertified' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemHessianProjAndDerivs' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemHessianSandwichAndMin' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemOuterDikin' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemMergeSoundAndPass' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.sepParametersBounds' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.weightedJoinRule' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.sweepIntervalExact' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.propSep' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.elementaryLogExpBounds' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemOffset' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemOldBar' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemNewRow' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.propProgressAndRationalScore' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemSublevel' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.propRecenter' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.amgmOriginBarrier' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.thmRoundsBound' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.propDecode' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.thmMain' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.jointRowSlackClearing' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.section9NewtonClearing' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.arithmeticEnvelopes' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemCertGapAndShortcut' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.propHarveyLowerBound' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.verifyPyConstants' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.computableCoreSolversSound' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.computableTerminalBirkhoffSound' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.minimizersRingFamily_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.edmondsGreedyBase_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.blockFnReduction_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemGreedy_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.zeroExcessOptimal_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.unroundedCutSumByParts_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemCut_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.exDirCut_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.metricCubeAndDualBound_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.cubeZeroCertified_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemHessianProjAndDerivs_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemHessianSandwichAndMin_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemOuterDikin_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemMergeSoundAndPass_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.sepParametersBounds_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.weightedJoinRule_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.sweepIntervalExact_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.propSep_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.elementaryLogExpBounds_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemOffset_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemOldBar_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemNewRow_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.propProgressAndRationalScore_rfl' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'StronglyPolySFM.MainTheorem.lemSublevel_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.propRecenter_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.amgmOriginBarrier_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.thmRoundsBound_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.propDecode_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.thmMain_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.jointRowSlackClearing_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.section9NewtonClearing_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.arithmeticEnvelopes_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.lemCertGapAndShortcut_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.propHarveyLowerBound_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.verifyPyConstants_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.computableCoreSolversSound_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'StronglyPolySFM.MainTheorem.computableTerminalBirkhoffSound_rfl' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'StronglyPolySFM.MainTheorem.verified_bundle' depends on axioms: [propext, Classical.choice, Quot.sound]",
+  "export": {
+    "lean_githash": "eb6cafb7290e8bd5f2937522d8d804f58f02bafc",
+    "lean_version": "4.35.0",
+    "bytes": 292269917,
+    "lines": 5482225,
+    "sha256": "a7388c3c2dc1f7e5db8022890dc15234caaaac81a05a5049c97021e8d2c7ba2b",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "targets": [
+      "StronglyPolySFM.MainTheorem.amgmOriginBarrier",
+      "StronglyPolySFM.MainTheorem.amgmOriginBarrier_rfl",
+      "StronglyPolySFM.MainTheorem.arithmeticEnvelopes",
+      "StronglyPolySFM.MainTheorem.arithmeticEnvelopes_rfl",
+      "StronglyPolySFM.MainTheorem.blockFnReduction",
+      "StronglyPolySFM.MainTheorem.blockFnReduction_rfl",
+      "StronglyPolySFM.MainTheorem.computableCoreSolversSound",
+      "StronglyPolySFM.MainTheorem.computableCoreSolversSound_rfl",
+      "StronglyPolySFM.MainTheorem.computableTerminalBirkhoffSound",
+      "StronglyPolySFM.MainTheorem.computableTerminalBirkhoffSound_rfl",
+      "StronglyPolySFM.MainTheorem.cubeZeroCertified",
+      "StronglyPolySFM.MainTheorem.cubeZeroCertified_rfl",
+      "StronglyPolySFM.MainTheorem.edmondsGreedyBase",
+      "StronglyPolySFM.MainTheorem.edmondsGreedyBase_rfl",
+      "StronglyPolySFM.MainTheorem.elementaryLogExpBounds",
+      "StronglyPolySFM.MainTheorem.elementaryLogExpBounds_rfl",
+      "StronglyPolySFM.MainTheorem.exDirCut",
+      "StronglyPolySFM.MainTheorem.exDirCut_rfl",
+      "StronglyPolySFM.MainTheorem.jointRowSlackClearing",
+      "StronglyPolySFM.MainTheorem.jointRowSlackClearing_rfl",
+      "StronglyPolySFM.MainTheorem.lemCertGapAndShortcut",
+      "StronglyPolySFM.MainTheorem.lemCertGapAndShortcut_rfl",
+      "StronglyPolySFM.MainTheorem.lemCut",
+      "StronglyPolySFM.MainTheorem.lemCut_rfl",
+      "StronglyPolySFM.MainTheorem.lemGreedy",
+      "StronglyPolySFM.MainTheorem.lemGreedy_rfl",
+      "StronglyPolySFM.MainTheorem.lemHessianProjAndDerivs",
+      "StronglyPolySFM.MainTheorem.lemHessianProjAndDerivs_rfl",
+      "StronglyPolySFM.MainTheorem.lemHessianSandwichAndMin",
+      "StronglyPolySFM.MainTheorem.lemHessianSandwichAndMin_rfl",
+      "StronglyPolySFM.MainTheorem.lemMergeSoundAndPass",
+      "StronglyPolySFM.MainTheorem.lemMergeSoundAndPass_rfl",
+      "StronglyPolySFM.MainTheorem.lemNewRow",
+      "StronglyPolySFM.MainTheorem.lemNewRow_rfl",
+      "StronglyPolySFM.MainTheorem.lemOffset",
+      "StronglyPolySFM.MainTheorem.lemOffset_rfl",
+      "StronglyPolySFM.MainTheorem.lemOldBar",
+      "StronglyPolySFM.MainTheorem.lemOldBar_rfl",
+      "StronglyPolySFM.MainTheorem.lemOuterDikin",
+      "StronglyPolySFM.MainTheorem.lemOuterDikin_rfl",
+      "StronglyPolySFM.MainTheorem.lemSublevel",
+      "StronglyPolySFM.MainTheorem.lemSublevel_rfl",
+      "StronglyPolySFM.MainTheorem.metricCubeAndDualBound",
+      "StronglyPolySFM.MainTheorem.metricCubeAndDualBound_rfl",
+      "StronglyPolySFM.MainTheorem.minimizersRingFamily",
+      "StronglyPolySFM.MainTheorem.minimizersRingFamily_rfl",
+      "StronglyPolySFM.MainTheorem.propDecode",
+      "StronglyPolySFM.MainTheorem.propDecode_rfl",
+      "StronglyPolySFM.MainTheorem.propHarveyLowerBound",
+      "StronglyPolySFM.MainTheorem.propHarveyLowerBound_rfl",
+      "StronglyPolySFM.MainTheorem.propProgressAndRationalScore",
+      "StronglyPolySFM.MainTheorem.propProgressAndRationalScore_rfl",
+      "StronglyPolySFM.MainTheorem.propRecenter",
+      "StronglyPolySFM.MainTheorem.propRecenter_rfl",
+      "StronglyPolySFM.MainTheorem.propSep",
+      "StronglyPolySFM.MainTheorem.propSep_rfl",
+      "StronglyPolySFM.MainTheorem.section9NewtonClearing",
+      "StronglyPolySFM.MainTheorem.section9NewtonClearing_rfl",
+      "StronglyPolySFM.MainTheorem.sepParametersBounds",
+      "StronglyPolySFM.MainTheorem.sepParametersBounds_rfl",
+      "StronglyPolySFM.MainTheorem.sweepIntervalExact",
+      "StronglyPolySFM.MainTheorem.sweepIntervalExact_rfl",
+      "StronglyPolySFM.MainTheorem.thmMain",
+      "StronglyPolySFM.MainTheorem.thmMain_rfl",
+      "StronglyPolySFM.MainTheorem.thmRoundsBound",
+      "StronglyPolySFM.MainTheorem.thmRoundsBound_rfl",
+      "StronglyPolySFM.MainTheorem.unroundedCutSumByParts",
+      "StronglyPolySFM.MainTheorem.unroundedCutSumByParts_rfl",
+      "StronglyPolySFM.MainTheorem.verified_bundle",
+      "StronglyPolySFM.MainTheorem.verifyPyConstants",
+      "StronglyPolySFM.MainTheorem.verifyPyConstants_rfl",
+      "StronglyPolySFM.MainTheorem.weightedJoinRule",
+      "StronglyPolySFM.MainTheorem.weightedJoinRule_rfl",
+      "StronglyPolySFM.MainTheorem.zeroExcessOptimal",
+      "StronglyPolySFM.MainTheorem.zeroExcessOptimal_rfl"
+    ],
+    "decl_counts": {
+      "inductive": 857,
+      "quot": 4,
+      "def": 8945,
+      "thm": 31006,
+      "axiom": 3,
+      "opaque": 34
+    },
+    "total_exported_decls": 40849
+  },
+  "leanchecker_from_export": "Lean default kernel accepts the solution",
+  "leanchecker_paranoid_from_export": "Lean default kernel accepts the solution",
+  "nanoda_bin": "Checked 42661 declarations with no errors",
+  "nanoda_stdout": "axiom propext {a b : Prop} : Iff a b \u2192 Eq a b\n\naxiom Quot.sound.{u} {\u03b1 : Sort u} {r : \u03b1 \u2192 \u03b1 \u2192 Prop} {a b : \u03b1} : r a b \u2192 Eq (Quot.mk r a) (Quot.mk r b)\n\naxiom Classical.choice.{u} {\u03b1 : Sort u} : Nonempty \u03b1 \u2192 \u03b1\n\nChecked 42661 declarations with no errors",
+  "elapsed_seconds": 400.62,
+  "mode": "full-4k-replay"
+}
