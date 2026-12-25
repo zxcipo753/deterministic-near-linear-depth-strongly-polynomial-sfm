@@ -152,8 +152,8 @@ def join(left, right, L, R):
             for h in range(K):
                 if b:
                     start, stop = sorted(((-c-a)*(2*G)/b-G, (c-a)*(2*G)/b-G))
-                    lo = max(0, start.__floor__()+1)
-                    hi = min(G, stop.__ceil__())
+                    lo = min(G, max(0, start.__floor__()+1))
+                    hi = min(G, max(0, stop.__ceil__()))
                 else:
                     lo, hi = 0, G*int(abs(a) < c)
                 if lo < hi:
@@ -272,8 +272,9 @@ def descent_step(cur, N):
     h = [a-b for a, b in zip(point, cur.z)]
     assert quad(cur.H, h) < Q(1, 64)
     new = Metric(cur.rows, point)
-    # Proposition 15 gives Psi_next - Psi <= -TAU^2/64, i.e., Q_next/Q <= exp(-TAU^2/4).
-    # Checking Q_next/Q <= 1 - TAU^2/4 < exp(-TAU^2/4) strictly enforces it in exact rationals.
+    # Before rounding the Taylor coefficient down to 1/2 in Proposition 15,
+    # the score ratio is <= exp(-r), r=(671/2048)*TAU^2.
+    # Bound exp(-r) by 1/(1+r) to test descent using rational arithmetic.
     assert 4*new.score() <= (4 - TAU**2)*cur.score()
     return new
 
@@ -326,8 +327,8 @@ def update(M, b, delta, stats, shortcut=True, newton=True):
             assert cur.score() <= upper and min(cur.slacks) >= least
             cur = descent_step(cur, N)
             stats['descent'] += 1
-    # Eq. (16) gives Q_+/Q >= exp(1/64); since 64/63 > exp(1/64) > 1 + 1/64 + 1/8192,
-    # the exact rational check below strictly enforces the barrier progress bound.
+    # The three case bounds in Proposition 13 give a score ratio >= 64/63
+    # by exp(x) >= 1+x. See the unrounded lower bounds in constants().
     assert 63*cur.score() >= 64*before
     return cur
 
@@ -474,6 +475,7 @@ def constants():
     assert 3*TAU/LAM+Q(1, 2)+Q(3, 4) < 2
     assert (5+LAM)*Q(64, 49) <= 8
     assert Q(15, 16)-4*Q(17, 16)**2/16 > Q(1, 2)
+    assert 1/(1+Q(671, 2048)*TAU**2) <= 1-TAU**2/4
     assert Q(1, 528) - 2*TAU**2/LAM > Q(1, 1024)
     assert 2*(Q(1, 2)+LAM) < 64*(LAM-TAU)
 
@@ -581,7 +583,7 @@ def skew_function(n, kind, rng):
 
 
 def forced_chain(F, p):
-    # Subtract an actual greedy base to obtain zeros at all prefixes.
+    # Subtract greedy increments so every prefix has value F[0].
     prev, g = 0, {}
     for i in p:
         now = prev | (1 << i)
@@ -676,6 +678,7 @@ def join_tests():
 
 
 def complete_suite():
+    assert forced_chain([7, 9, 9, 11], [1, 0]) == [7]*4
     cases = [
         [17], [4, 4], [3, 6], [5, -1],
         [0, 0, 0, 0], [0, 1, 1, 0], [0, 1, -2, -3],
@@ -706,6 +709,163 @@ def complete_suite():
     return len(cases)+2, total
 
 
+def few_values(n, batch, levels):
+    """Given an upper bound on the number of levels, return the value, one witness and all rules."""
+    assert levels >= 3
+    full = (1 << n)-1
+    bits = [1 << i for i in range(n)]
+    small = {sum(t) for j in range(min(n, max(2, levels-2))+1)
+             for t in combinations(bits, j)}
+    first = tuple(sorted(small | {full ^ b for b in ([0]+bits if levels == 3 else small)}))
+    values = dict(zip(first, batch(first)))
+    intervals = {}
+    for L in [0]+bits:
+        for absent in [0]+bits:
+            H = full ^ absent
+            if L & absent:
+                continue
+            free = [b for b in bits if b & (H ^ L)]
+            if levels == 3:
+                A = L | sum(t for t in free if values[L | t] <= values[L])
+                candidates = (A if values[L] <= values[H] else H,)
+            elif not free:
+                candidates = (L,)
+            else:
+                top = max(values[L | t] for t in free)
+                C = L | sum(t for t in free if values[L | t] < top)
+                candidates = [C]
+                for j in range(min(levels-4, len(free))+1):
+                    for extra in combinations(free, j):
+                        P, Q = L | sum(extra), H ^ sum(extra)
+                        candidates.append(P | sum(t for t in free if not P & t
+                                                  and values[P | t] <= values[P]))
+                        candidates.append(Q ^ sum(t for t in free if Q & t
+                                                  and values[Q ^ t] <= values[Q]))
+            intervals[L, absent] = candidates
+    second = tuple(sorted({s for sets in intervals.values() for s in sets} - values.keys()))
+    if second:
+        values.update(zip(second, batch(second)))
+    scores = {pin: min(values[s] for s in sets) for pin, sets in intervals.items()}
+    v = scores[0, 0]
+    lower = sum(b for b in bits if scores[0, b] > v)
+    upper = sum(b for b in bits if scores[b, 0] == v)
+    req = {i: a | sum(b for b in bits if b != a and scores[a, b] > v)
+           for i, a in enumerate(bits)}
+    return v, min(intervals[0, 0], key=values.get), (lower, upper, req)
+
+
+def balanced(n, batch):
+    """Learn a zero family given a zero-valued standard prefix chain."""
+    req = [1 << i for i in range(n)]
+    layers = {}
+
+    def split(a, b):
+        if b-a <= 1:
+            return 0
+        m = (a+b)//2
+        height = 1+max(split(a, m), split(m, b))
+        layers.setdefault(height, []).append((a, m, b))
+        return height
+
+    split(0, n)
+    for h in sorted(layers):
+        pairs = []
+        masks = []
+        for a, m, b in layers[h]:
+            for i in range(m, b):
+                for j in range(a, m):
+                    X = sum(1 << u for u in range(a, m) if not (req[u] >> j & 1))
+                    pairs.append((i, j))
+                    masks.append(((1 << a)-1) | X | req[i])
+        for (i, j), value in zip(pairs, batch(tuple(masks))):
+            if value:
+                req[i] |= 1 << j
+    return (0, (1 << n)-1, dict(enumerate(req)))
+
+
+def check_short_tables(F, n, levels):
+    log = []
+
+    def batch(masks):
+        assert type(masks) is tuple and masks
+        log.append(masks)
+        return tuple(F[x] for x in masks)
+
+    value, witness, rules = few_values(n, batch, levels)
+    assert len(log) <= 2 and sum(map(len, log)) <= 5*(n+1)**max(2, levels-2)
+    assert value == min(F) == F[witness]
+    check_rules(F, rules)
+    if levels == 3:
+        # The single-set algorithm uses only the n+2 specified replies.
+        full = (1 << n)-1
+        guess = full if F[full] < F[0] else sum(1 << i for i in range(n) if F[1 << i] <= F[0])
+        assert guess == witness
+    if all(F[(1 << j)-1] == min(F) for j in range(n+1)):
+        log.clear()
+        rules = balanced(n, lambda masks: tuple(v-value for v in batch(masks)))
+        assert len(log) <= (n-1).bit_length()
+        assert sum(map(len, log)) == n*(n-1)//2
+        check_rules(F, rules)
+
+
+def output_tests():
+    # Directed matchings give exactly the prescribed number of values.
+    for levels in (5, 6):
+        k = levels-1
+        F = [sum(int(bool(s & (1 << i) and not s & (1 << (i+k))))
+                 for i in range(k)) for s in range(1 << (2*k))]
+        assert submodular(F, 2*k) and set(F) == set(range(levels))
+        check_short_tables(F, 2*k, levels)
+    for n in range(1, 4):
+        for levels, alphabet in [(3, (0, 1, 2)), (3, (0, 1, 3)),
+                                 (3, (0, 2, 3)), (4, (0, 1, 2, 4))]:
+            for F in product(alphabet, repeat=1 << n):
+                if submodular(F, n):
+                    check_short_tables(F, n, levels)
+    for n in range(2, 8):
+        full = (1 << n)-1
+        domain = range(full+1)
+        prefixes = {(1 << i)-1 for i in range(n+1)}
+        B = (1 << (n//2))-1
+        A = full ^ B
+        base = [min(2, bin(s & A).count('1'), bin(B & ~s).count('1')) for s in domain]
+        assert submodular(base, n) and all(base[x] == 0 for x in prefixes)
+        check_short_tables(base, n, 3)
+        for i in parts(A):
+            for j in parts(B):
+                T = B ^ (1 << i) ^ (1 << j)
+                alt = base.copy()
+                assert alt[T] == 1 and T not in prefixes
+                alt[T] = 0
+                assert submodular(alt, n)
+                check_short_tables(alt, n, 3)
+        for T in domain:
+            d = [int(bool(T & ~s))+int(bool(s & ~T)) for s in domain]
+            raised = d.copy()
+            raised[T] += 1
+            assert min(d) == 0 and min(raised) == 1
+            for F in (d, raised):
+                assert submodular(F, n)
+                check_short_tables(F, n, 3)
+                if T not in (0, full):
+                    G = [2*v-int(x in (0, full)) for x, v in enumerate(F)]
+                    assert submodular(G, n)
+                    assert ground_truth(G) == ([T] if F is d else [0, full])
+                    check_short_tables(G, n, 4)
+            if T in prefixes:
+                continue
+            p = 1 << max(parts(T))
+            q = 1 << min(parts(full ^ T))
+            G = [int(bool(s & p and T & ~s))+int(bool(not s & q and s & ~T))
+                 for s in domain]
+            assert G[T] == 0
+            for at_target in (0, 1):
+                G[T] = at_target
+                assert submodular(G, n) and all(G[x] == 0 for x in prefixes)
+                check_short_tables(G, n, 3)
+
+
+
 def main():
     if not __debug__:
         raise RuntimeError("Run without -O. These checks use assert.")
@@ -713,6 +873,8 @@ def main():
     parser.add_argument("--stress", type=int, default=0,
                         help="additional seconds of single-threaded exact checks")
     args = parser.parse_args()
+    output_tests()
+    print("PASS  few distinct values, single-set perturbations and balanced decoding", flush=True)
     constants()
     join_tests()
     print("PASS  exact progress constants and cancellation tests", flush=True)

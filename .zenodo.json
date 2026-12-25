@@ -2,11 +2,10 @@
   "title": "Deterministic Near-Linear Adaptive Depth for Strongly Polynomial Submodular Minimization",
   "upload_type": "publication",
   "publication_type": "preprint",
-  "publisher": "Zenodo",
-  "version": "1.2.0",
-  "publication_date": "2026-12-23",
-  "language": "eng",
-  "license": "cc-by-4.0",
+  "version": "2.0.0",
+  "publication_date": "2026-12-25",
+  "access_right": "open",
+  "license": "CC-BY-4.0",
   "creators": [
     {
       "name": "Peng, Qian",
@@ -19,25 +18,12 @@
       "affiliations": []
     }
   ],
-  "description": "<p>We present a deterministic, strongly polynomial algorithm for exact submodular function minimization on an n-element ground set achieving near-linear adaptive depth. Given exact value-oracle access to a submodular function f: 2<sup>V</sup> &rarr; &#8477; with |V| = n &ge; 2, the algorithm uses O(n log(n + 2)) adaptive rounds of parallel queries with batch width at most n + 1, issuing O(n<sup>2</sup> log(n + 2)) total value evaluations and O&#771;(n<sup>4</sup>) auxiliary arithmetic operations and comparisons under ordinary dense linear algebra (or O(n<sup>&omega;+1+&varepsilon;</sup>) for each fixed &varepsilon; &gt; 0 using fast matrix multiplication). It returns the minimum value, a minimizing subset, and a complete Birkhoff representation of all minimizing subsets via fixed coordinates and pairwise implications. All round, query, and arithmetic bounds are independent of the range, integrality gap, or bit complexity of f; on rational oracle replies of at most L bits, every intermediate encoding length is polynomial in n and L.</p><p>The algorithm maintains a single full-dimensional localization polytope K &sube; [&minus;1, 1]<sup>n</sup> containing 0 in its interior and every minimizing indicator vector, together with a normalized hybrid log-determinant and logarithmic barrier. Rather than extracting directed arcs sequentially or restarting after contractions, we test coordinate differences e<sub>p</sub> &minus; e<sub>q</sub> directly in the local metric: whenever the metric width along e<sub>p</sub> &minus; e<sub>q</sub> falls below an explicit threshold, all minimizing indicators agree on p and q, allowing zero-query block merging while leaving K, its barrier, and its center unchanged. When no surviving pair can be merged, a deterministic weighted binary-tree perturbation separates all remaining representative coordinates by an explicit inverse-polynomial margin &delta; inside a small local ball around the center. A single parallel prefix batch then either certifies optimality&mdash;triggering an at-most-(n&minus;1)-round, width-at-most-(n&minus;1) terminal Birkhoff decoder for all minimizers&mdash;or produces a short dyadic cutting plane whose normalized margin cancels the scale of f and increases the barrier minimum by a fixed constant. Every progress and rational recentering estimate is proved from first principles, and an accompanying zero-dependency Python verifier checks selected rational constant bounds and exercises end-to-end exact small-instance runs.</p><p><strong>Version 1.2.0 &mdash; Quadruple-Kernel Lean 4 Formalization:</strong> Adds a complete Lean 4.35.0 + Mathlib formalization (14 modules, 10,980 lines, 37 specification-gated theorems and 75 exported targets including 37 native <code>rfl</code> readbacks and <code>verified_bundle</code>) with 0 <code>sorry</code>, 0 custom axioms, 0 <code>native_decide</code>, and axioms strictly in <code>{propext, Classical.choice, Quot.sound}</code>, independently verified across all four kernels (<code>lake --wfail build</code>, <code>leanchecker</code>, <code>leanchecker --paranoid</code>, and the Rust kernel <code>nanoda_bin</code> checking 42,661 declarations with zero errors), alongside kernel-verified computability and concrete <code>#eval</code> tests on 18 executable rational routines. Lean 4 formally verifies correctness and the round, width, and query bounds for a deterministic adaptive parallel oracle strategy in the exact real value-oracle model for n &ge; 2, together with bounded recentering trajectories, the coupled downward-sweep Birkhoff decoder, denominator-clearing identities under joint row-slack scales, Harvey's lower-bound counting inequalities, and the rational decoder <code>terminalBirkhoffComp</code> under the terminal hypotheses; RAM runtime, polynomial intermediate bit-length bounds along the full execution, and end-to-end correctness of the separately tested executable solver <code>sfmSolveComp</code> remain established analytically and by finite tests in the manuscript.</p>",
+  "description": "<p>We minimize a real-valued submodular function on n ≥ 2 elements in O(n log n) deterministic rounds of at most n+1 exact value queries each. The algorithm returns the minimum, a minimizing set, and a description of all minimizers by fixed coordinates and implications, using O(n<sup>2</sup> log n) queries and O(n<sup>4</sup> log<sup>2</sup> n) auxiliary arithmetic operations and comparisons. The operation count is independent of the values, and rational replies give polynomial intermediate bit lengths.</p><p>Before ordering the next chain of queries, we merge coordinates that must agree in every minimizer; a deterministic perturbation separates the remaining coordinates so each nonterminal batch adds a constraint to the same localization polytope. We also prove that recovering all minimizers requires Ω(n<sup>2</sup>) queries even with bounded error, three possible values, and a given maximal chain of minimizers; two batches and O(n<sup>2</sup>) queries suffice whenever the function takes at most four distinct real values; and for one minimizing set in one batch, n+2 queries suffice with three values whereas four values require exponentially many.</p>",
   "keywords": [
     "submodular function minimization",
     "strongly polynomial algorithms",
+    "adaptive complexity",
     "parallel algorithms",
-    "adaptive query complexity",
-    "cutting-plane methods",
-    "hybrid barrier",
-    "Birkhoff representation",
-    "combinatorial optimization",
-    "Lean 4",
-    "formal verification"
-  ],
-  "related_identifiers": [
-    {
-      "identifier": "https://github.com/zxcipo753/deterministic-near-linear-depth-strongly-polynomial-sfm",
-      "relation": "isSupplementedBy",
-      "scheme": "url",
-      "resource_type": "software"
-    }
+    "query complexity"
   ]
 }

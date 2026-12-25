@@ -5,7 +5,7 @@
 **Qian Peng** · [0009-0009-2486-2485](https://orcid.org/0009-0009-2486-2485) · Corresponding author · [qianpeng@student.unimelb.edu.au](mailto:qianpeng@student.unimelb.edu.au)  
 **Peiwei Wu** · [0009-0008-3096-1669](https://orcid.org/0009-0008-3096-1669)
 
-Preprint dated December 23, 2026 · Package version 1.2.0 · [Concept DOI 10.5281/zenodo.25539373](https://doi.org/10.5281/zenodo.25539373) · [v1.2.0 DOI 10.5281/zenodo.25547749](https://doi.org/10.5281/zenodo.25547749)
+Preprint dated December 23, 2026 · Package version 1.2.0 · [Concept DOI 10.5281/zenodo.25539373](https://doi.org/10.5281/zenodo.25539373) · [v1.2.0 DOI 10.5281/zenodo.25625216](https://doi.org/10.5281/zenodo.25625216)
 
 [Read the manuscript](main.pdf) · [LaTeX source](main.tex) · [Lean 4 formalization](lean/) · [4-kernel report](lean/4k_replay_report.txt) · [Exact Python verifier](verify.py) · [Citation](CITATION.cff) · [Preprint metadata](.zenodo.json) · [License](LICENSE)
 
